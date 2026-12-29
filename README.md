@@ -122,6 +122,14 @@ fabzero/
 - [x] **Phase 3 — Behavioral Power/BMS + Live 3D PCB Twin (`v0.4.0`):** `fabzero/power_sim.py` + `fabzero sim` CLI (`IP2326` → `HY2120` 2S OV/UV/OC → `TPS54302`/`TPS54531`/`SY8089` + `DRV8833` stall), real base64-embedded `.chip.wasm` Hardware-in-the-Loop registers inside `report.html` (`INA226`, `BME280`, `VL53L0X`, `PCF8563`, `DRV8833`), live oscilloscope, fault presets, and a 100% offline 360° **3D PCB Twin** with exploded layers, OLED readout & live RGB status bar!
 - [x] **Phase 4 — Dual-Brain Orchestrator + Web Studio & Docker (`v1.0.0`):** `fabzero/dual_brain.py` (`ESP32-S3 ↔ Raspberry Pi` `921,600` baud JSON UART, `PI_ALIVE`/`PI_SHUTDOWN`, unsafe hard-cut detector), zero-dependency drag-and-drop web app (`fabzero serve`), root `Dockerfile`, and `docker-compose.yml` with optional upstream Velxio profile!
 - [x] **Phase 5 — Tinkercad-Grade Circuits Workbench (`v2.0.0`):** Full daylight CAD prototyping studio at `http://127.0.0.1:8765/workbench` — **real CAD-exact `RoboESP-S3 v5.0` Front/Back PCB artwork** (flip board to view live `1.3" OLED` + 8 glowing `WS2812B` LEDs on exact pads!), bundled **`@wokwi/elements`** photorealistic MIT hardware components (Servo, LED, Pushbutton, Potentiometer, Resistor, Buzzer, HC-SR04, NeoPixel, Slide Switch), precision custom SVG **Yellow TT Geared DC Motor** & **Half-Size Solderless Breadboard** (emerald strip hover + union-find continuity & short-circuit detector!), multi-bend shaded rubber jumper wires with color swatches, Undo/Redo, Rotate (`R`), floating Component Inspector popover, searchable visual Components drawer, and slide-out **Code + Serial Monitor** drawer running all 7 compiled `.chip.wasm` chips! *(100% offline, zero external CDNs.)*
+- [x] **Phase 6 — Native Upstream Velxio Bridge (`v2.1.0`):** Verified directly against [`davidmonterocrespo24/velxio`](https://github.com/davidmonterocrespo24/velxio) — `fabzero/velxio_export.py` generates real **`velxio-project` `.vlx` files** (validated with Velxio's own `parse_vlx()`, exact `ssd1306` `DATA`/`CLK`/`VIN` pin aliases + real `main.cpp`!), `GET /api/demo/vlx` + `.vlx` download button inside `/workbench`, and 6 real **`velxio-chip.h` SDK adapters** (`chips/velxio_sdk/*_vx.c` + `velxio-chip/v1` `.chip.json`) ready to compile inside Velxio for real **Xtensa `ESP32-S3` QEMU** execution!
+
+### Running Real `ESP32-S3` C++ Firmware in Upstream Velxio (QEMU)
+1. Clone upstream Velxio locally (gitignored in FabZero):
+   `git clone --depth 1 https://github.com/davidmonterocrespo24/velxio.git upstream/velxio`
+2. Start Docker Desktop and launch Velxio:
+   `cd upstream/velxio && docker compose up --build` (opens at `http://localhost:3080`)
+3. Open `out/v5_demo/RoboESP-S3.vlx` (or click **`.vlx`** in FabZero Circuits) directly inside Velxio to compile & run the real `main.cpp` on QEMU, and load any `chips/velxio_sdk/*_vx.c` chip adapter via Velxio's custom-chip editor.
 
 ---
 

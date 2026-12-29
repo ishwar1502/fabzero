@@ -20,6 +20,7 @@ from .exporter import build_html_report, build_velxio_board, build_wokwi_diagram
 from .importer import load_kicad_project
 from .power_sim import run_default_scenarios
 from .safety_lint import run_safety_lint
+from .velxio_export import build_velxio_vlx, dump_velxio_vlx
 from .workbench_ui import build_workbench_html
 
 _LANDING_HTML = """<!DOCTYPE html>
@@ -314,6 +315,21 @@ def _make_handler(state: StudioState):
             if path == "/api/demo/report":
                 html_doc = state.get_demo_report()
                 self._send(HTTPStatus.OK, html_doc.encode("utf-8"), "text/html; charset=utf-8")
+                return
+            if path == "/api/demo/vlx":
+                board = load_kicad_project(state.demo_kicad_dir, catalog_path=state.catalog_path)
+                safety = run_safety_lint(board, catalog_path=state.catalog_path)
+                velxio = build_velxio_board(board, safety, catalog_path=state.catalog_path)
+                wokwi = build_wokwi_diagram(board, catalog_path=state.catalog_path)
+                fw = state.demo_kicad_dir.parent / "firmware" / "main.cpp"
+                vlx = build_velxio_vlx(board, safety, wokwi, velxio, firmware_path=fw if fw.is_file() else None)
+                body = dump_velxio_vlx(vlx).encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Disposition", f'attachment; filename="{board["project"]}.vlx"')
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
                 return
             if path.startswith("/api/reports/"):
                 rid = path[len("/api/reports/"):]

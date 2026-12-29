@@ -14,6 +14,7 @@ from .importer import load_kicad_project
 from .power_sim import run_default_scenarios
 from .safety_lint import run_safety_lint
 from .server import serve_forever
+from .velxio_export import build_velxio_vlx, dump_velxio_vlx
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:
@@ -34,6 +35,14 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
         '[wokwi]\nversion = 1\nfirmware = "firmware.bin"\nelf = "firmware.elf"\n',
         encoding="utf-8",
     )
+    fw_candidate = args.kicad_dir.parent / "firmware" / "main.cpp"
+    if not fw_candidate.is_file():
+        fw_candidate = args.kicad_dir.parent / "firmware" / "src" / "main.cpp"
+    vlx = build_velxio_vlx(
+        board, safety, wokwi, velxio,
+        firmware_path=fw_candidate if fw_candidate.is_file() else None,
+    )
+    (out_dir / f"{board['project']}.vlx").write_text(dump_velxio_vlx(vlx), encoding="utf-8")
     (out_dir / "report.html").write_text(
         build_html_report(board, safety, velxio=velxio, wokwi=wokwi),
         encoding="utf-8",

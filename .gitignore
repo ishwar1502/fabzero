@@ -1,6 +1,9 @@
 # Local conversation transcript (kept locally, not published)
 conversation_log/
 
+# Upstream Velxio clone (kept local, mounted via docker-compose profile)
+upstream/
+
 # Python
 __pycache__/
 *.py[cod]

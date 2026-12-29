@@ -366,6 +366,7 @@ _WORKBENCH_TEMPLATE = r"""<!DOCTYPE html>
         <span id="simLbl">Start Simulation</span>
       </button>
       <button class="ibtn outline" id="btnExport" title="Export rig JSON">Export</button>
+      <a class="ibtn outline" href="/api/demo/vlx" download title="Download native Velxio .vlx project (opens in velxio.dev or local Docker)">.vlx</a>
       <a class="ibtn" href="/api/demo/report" title="2D/3D KiCad Inspector">Inspector</a>
     </div>
   </header>

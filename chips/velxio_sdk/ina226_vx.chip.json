@@ -1,0 +1,13 @@
+{
+  "schema": "velxio-chip/v1",
+  "name": "INA226",
+  "author": "FabZero Contributors",
+  "license": "AGPL-3.0-only",
+  "description": "High-side/low-side I2C power monitor (0x40..0x4F, default 20 mOhm shunt).",
+  "pins": ["A0","A1","ALERT","SDA","SCL","VCC","GND"],
+  "attributes": [
+    { "name": "bus_v", "label": "Bus Voltage (V)", "type": "float", "default": 7.4, "min": 0, "max": 36 },
+    { "name": "current_a", "label": "Current (A)", "type": "float", "default": 1.2, "min": -5, "max": 15 },
+    { "name": "shunt_ohm", "label": "Shunt (Ohm)", "type": "float", "default": 0.02, "min": 0.001, "max": 1.0 }
+  ]
+}

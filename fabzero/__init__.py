@@ -1,4 +1,4 @@
-"""FabZero — Open-source universal KiCad-to-Simulator bridge & Tinkercad-grade Circuits Workbench."""
+"""FabZero — Universal KiCad-to-Velxio Bridge, Circuits Workbench & Native .vlx/SDK Integration."""
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 __all__ = ["__version__"]

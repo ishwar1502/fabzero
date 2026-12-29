@@ -1,0 +1,9 @@
+{
+  "schema": "velxio-chip/v1",
+  "name": "PCA9555PW",
+  "author": "FabZero Contributors",
+  "license": "AGPL-3.0-only",
+  "description": "16-bit I2C GPIO expander (0x20..0x27 via A0..A2) with open-drain INT.",
+  "pins": ["A0","A1","A2","INT","SDA","SCL","VCC","GND","P0_0","P0_1","P0_2","P0_3","P0_4","P0_5","P0_6","P0_7","P1_0","P1_1","P1_2","P1_3","P1_4","P1_5","P1_6","P1_7"],
+  "attributes": []
+}

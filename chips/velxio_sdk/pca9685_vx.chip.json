@@ -1,0 +1,9 @@
+{
+  "schema": "velxio-chip/v1",
+  "name": "PCA9685PW",
+  "author": "FabZero Contributors",
+  "license": "AGPL-3.0-only",
+  "description": "16-channel 12-bit I2C PWM controller (0x40..0x7F via A0..A5) with SLEEP-gated PRE_SCALE.",
+  "pins": ["A0","A1","A2","A3","A4","A5","OE","SCL","SDA","VCC","GND","LED0","LED1","LED2","LED3","LED4","LED5","LED6","LED7","LED8","LED9","LED10","LED11","LED12","LED13","LED14","LED15"],
+  "attributes": []
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "velxio-chip/v1",
+  "name": "PCF8563T",
+  "author": "FabZero Contributors",
+  "license": "AGPL-3.0-only",
+  "description": "NXP PCF8563T I2C RTC/calendar (0x51) driven by 1 Hz vx_timer.",
+  "pins": ["INT","SDA","SCL","VCC","GND"],
+  "attributes": []
+}

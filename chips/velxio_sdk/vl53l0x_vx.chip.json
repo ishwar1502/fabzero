@@ -1,0 +1,11 @@
+{
+  "schema": "velxio-chip/v1",
+  "name": "VL53L0X",
+  "author": "FabZero Contributors",
+  "license": "AGPL-3.0-only",
+  "description": "ST VL53L0X time-of-flight laser distance sensor (0x29).",
+  "pins": ["XSHUT","GPIO1","SDA","SCL","VCC","GND"],
+  "attributes": [
+    { "name": "distance_mm", "label": "Distance (mm)", "type": "int", "default": 420, "min": 20, "max": 2200 }
+  ]
+}

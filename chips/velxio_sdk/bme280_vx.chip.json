@@ -1,0 +1,13 @@
+{
+  "schema": "velxio-chip/v1",
+  "name": "BME280",
+  "author": "FabZero Contributors",
+  "license": "AGPL-3.0-only",
+  "description": "Bosch BME280 temperature, humidity, and pressure sensor (0x76/0x77 via SDO).",
+  "pins": ["SDO","SDA","SCL","VCC","GND"],
+  "attributes": [
+    { "name": "temp_c", "label": "Temp (C)", "type": "float", "default": 25.0, "min": -40, "max": 85 },
+    { "name": "press_hpa", "label": "Pressure (hPa)", "type": "float", "default": 1013.25, "min": 300, "max": 1100 },
+    { "name": "hum_pct", "label": "Humidity (%RH)", "type": "float", "default": 45.0, "min": 0, "max": 100 }
+  ]
+}

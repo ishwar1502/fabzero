@@ -21,6 +21,7 @@ from fabzero.importer import load_kicad_project
 from fabzero.power_sim import PowerInputs, run_default_scenarios, step_power_sim
 from fabzero.safety_lint import run_safety_lint
 from fabzero.server import create_server
+from fabzero.velxio_export import build_velxio_vlx, dump_velxio_vlx
 
 CAT = ROOT / "catalog" / "parts.json"
 V5_KICAD = ROOT / "examples" / "roboesp_s3_v5" / "kicad"
@@ -332,10 +333,55 @@ class TestFabZero(unittest.TestCase):
             rep_html = urllib.request.urlopen(f"{base}{up['report_url']}", timeout=5).read().decode("utf-8")
             self.assertIn("FabZero Pre-Fabrication", rep_html)
             self.assertIn("UploadTest", rep_html)
+
+            # Native Velxio .vlx download endpoint
+            vlx_raw = urllib.request.urlopen(f"{base}/api/demo/vlx", timeout=5).read().decode("utf-8")
+            vlx_obj = json.loads(vlx_raw)
+            self.assertEqual(vlx_obj["format"], "velxio-project")
+            self.assertEqual(vlx_obj["version"], 1)
         finally:
             srv.shutdown()
             srv.server_close()
             t.join(timeout=2)
+
+    def test_velxio_vlx_and_sdk_adapters(self) -> None:
+        board = load_kicad_project(V5_KICAD, catalog_path=CAT)
+        safety = run_safety_lint(board, catalog_path=CAT)
+        vb = build_velxio_board(board, safety, catalog_path=CAT)
+        wk = build_wokwi_diagram(board, catalog_path=CAT)
+        fw = ROOT / "examples" / "roboesp_s3_v5" / "firmware" / "main.cpp"
+        vlx = build_velxio_vlx(board, safety, wk, vb, firmware_path=fw)
+        raw = dump_velxio_vlx(vlx)
+
+        self.assertEqual(vlx["format"], "velxio-project")
+        self.assertEqual(vlx["activeBoardId"], "esp32-s3")
+        self.assertIn("group-esp32-s3", vlx["fileGroups"])
+        self.assertIn("RoboESP-S3 v5.0", vlx["fileGroups"]["group-esp32-s3"][0]["content"])
+        # Confirm ssd1306 pin alias normalization (SDA->DATA, SCL->CLK, VCC->VIN)
+        oled_pins = {
+            w["start"]["pinName"]
+            for w in vlx["wires"]
+            if w["start"]["componentId"] == "j21"
+        }
+        self.assertEqual(oled_pins, {"DATA", "CLK", "VIN", "GND"})
+
+        # All 6 real velxio-chip.h SDK adapters & manifests present
+        vx_dir = ROOT / "chips" / "velxio_sdk"
+        for name in ("pca9685_vx", "pca9555_vx", "ina226_vx", "bme280_vx", "vl53l0x_vx", "pcf8563_vx"):
+            c_src = (vx_dir / f"{name}.c").read_text(encoding="utf-8")
+            self.assertIn('#include "velxio-chip.h"', c_src)
+            self.assertIn("void chip_setup(void)", c_src)
+            man = json.loads((vx_dir / f"{name}.chip.json").read_text(encoding="utf-8"))
+            self.assertEqual(man["schema"], "velxio-chip/v1")
+
+        # When upstream Velxio is cloned locally, validate directly against Velxio's own parse_vlx()!
+        upstream_backend = ROOT / "upstream" / "velxio" / "backend"
+        if (upstream_backend / "app" / "mcp" / "vlx.py").is_file():
+            sys.path.insert(0, str(upstream_backend))
+            from app.mcp.vlx import parse_vlx
+            parsed = parse_vlx(raw)
+            self.assertEqual(parsed["circuit"]["board_fqbn"], "esp32:esp32:esp32s3")
+            self.assertGreaterEqual(len(parsed["circuit"]["components"]), 6)
 
 
 if __name__ == "__main__":
