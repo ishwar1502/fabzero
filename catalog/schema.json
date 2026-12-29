@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ishwar1502/fabzero/blob/main/catalog/schema.json",
+  "title": "FabZero Part Catalog Schema",
+  "type": "object",
+  "required": ["schema", "parts"],
+  "properties": {
+    "schema": { "type": "string", "pattern": "^fabzero/catalog@\\d+\\.\\d+$" },
+    "description": { "type": "string" },
+    "parts": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["match_values", "category", "sim_backend", "voltage_v"],
+        "properties": {
+          "match_values": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "lcsc": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^C\\d+$" }
+          },
+          "category": { "type": "string", "minLength": 1 },
+          "sim_backend": {
+            "type": "string",
+            "enum": ["velxio_mcu", "velxio_linux", "velxio_builtin", "wasm_chip", "power_behavioral", "passive"]
+          },
+          "velxio_board": { "type": "string" },
+          "wasm_chip": { "type": "string" },
+          "wokwi_type": { "type": "string" },
+          "wokwi_attrs": { "type": "object" },
+          "wokwi_pins": { "type": "object" },
+          "wokwi_chain_pins": { "type": "object" },
+          "pin_map": { "type": "object" },
+          "i2c_base_addr": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{2}$" },
+          "i2c_addr_bits": {
+            "type": "object",
+            "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 127 }
+          },
+          "voltage_v": { "type": "number", "exclusiveMinimum": 0 },
+          "max_io_v": { "type": "number", "exclusiveMinimum": 0 },
+          "keepout_owner": { "type": "boolean" },
+          "safety_rules": { "type": "object" }
+        }
+      }
+    }
+  }
+}

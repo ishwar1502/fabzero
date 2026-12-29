@@ -1,0 +1,208 @@
+"""Automated smoke, universality, and regression tests for FabZero v0.2.0."""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from fabzero.catalog import validate_catalog
+from fabzero.exporter import build_html_report, build_velxio_board, build_wokwi_diagram
+from fabzero.importer import load_kicad_project
+from fabzero.safety_lint import run_safety_lint
+
+CAT = ROOT / "catalog" / "parts.json"
+V5_KICAD = ROOT / "examples" / "roboesp_s3_v5" / "kicad"
+
+MINIMAL_SYNTHETIC_PCB = """(kicad_pcb (version 20221018) (generator fabzero_test)
+  (layers
+    (0 "F.Cu" signal)
+    (31 "B.Cu" signal)
+    (44 "Edge.Cuts" user)
+  )
+  (net 0 "")
+  (net 1 "GND")
+  (net 2 "+3V3")
+  (net 3 "+5V")
+  (net 4 "I2C_SDA")
+  (net 5 "I2C_SCL")
+  (net 6 "U2_A0")
+  (net 7 "U3_A0")
+  (gr_line (start 10 10) (end 60 10) (layer "Edge.Cuts"))
+  (gr_line (start 60 10) (end 60 40) (layer "Edge.Cuts"))
+  (gr_line (start 60 40) (end 10 40) (layer "Edge.Cuts"))
+  (gr_line (start 10 40) (end 10 10) (layer "Edge.Cuts"))
+  (footprint "RF_Module:ESP32-S3-WROOM-1" (layer "F.Cu") (at 20 25)
+    (property "Reference" "U1")
+    (property "Value" "ESP32-S3-WROOM-1")
+    (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "GND"))
+    (pad "2" smd rect (at 2 0) (size 1 1) (layers "F.Cu") (net 2 "+3V3"))
+    (pad "4" smd rect (at 4 0) (size 1 1) (layers "F.Cu") (net 3 "+5V"))
+    (pad "12" smd rect (at 6 0) (size 1 1) (layers "F.Cu") (net 4 "I2C_SDA"))
+    (pad "17" smd rect (at 8 0) (size 1 1) (layers "F.Cu") (net 5 "I2C_SCL"))
+  )
+  (footprint "Package_SO:TSSOP-28" (layer "F.Cu") (at 35 20)
+    (property "Reference" "U2")
+    (property "Value" "PCA9685PW")
+    (pad "1" smd rect (at 0 0) (size 0.6 0.6) (layers "F.Cu") (net 6 "U2_A0"))
+    (pad "2" smd rect (at 1 0) (size 0.6 0.6) (layers "F.Cu") (net 1 "GND"))
+    (pad "3" smd rect (at 2 0) (size 0.6 0.6) (layers "F.Cu") (net 1 "GND"))
+    (pad "4" smd rect (at 3 0) (size 0.6 0.6) (layers "F.Cu") (net 1 "GND"))
+    (pad "5" smd rect (at 4 0) (size 0.6 0.6) (layers "F.Cu") (net 1 "GND"))
+    (pad "24" smd rect (at 5 0) (size 0.6 0.6) (layers "F.Cu") (net 1 "GND"))
+  )
+  (footprint "Resistor_SMD:R_0402" (layer "F.Cu") (at 35 24)
+    (property "Reference" "R1")
+    (property "Value" "10k")
+    (pad "1" smd rect (at 0 0) (size 0.5 0.5) (layers "F.Cu") (net 6 "U2_A0"))
+    (pad "2" smd rect (at 1 0) (size 0.5 0.5) (layers "F.Cu") (net 2 "+3V3"))
+  )
+  (footprint "Sensor:BME280" (layer "F.Cu") (at 48 20)
+    (property "Reference" "U3")
+    (property "Value" "BME280")
+    (pad "5" smd rect (at 0 0) (size 0.6 0.6) (layers "F.Cu") (net 7 "U3_A0"))
+  )
+  (footprint "Sensor:BME280" (layer "F.Cu") (at 48 30)
+    (attr smd dnp)
+    (property "Reference" "U4")
+    (property "Value" "BME280")
+    (pad "5" smd rect (at 0 0) (size 0.6 0.6) (layers "F.Cu") (net 7 "U3_A0"))
+  )
+  (footprint "Connector:OLED" (layer "F.Cu") (at 20 35)
+    (property "Reference" "J1")
+    (property "Value" "SSD1306")
+    (pad "1" thru_hole circle (at 0 0) (size 1.5 1.5) (drill 0.8) (layers "*.Cu") (net 1 "GND"))
+    (pad "2" thru_hole circle (at 2.54 0) (size 1.5 1.5) (drill 0.8) (layers "*.Cu") (net 2 "+3V3"))
+    (pad "3" thru_hole circle (at 5.08 0) (size 1.5 1.5) (drill 0.8) (layers "*.Cu") (net 5 "I2C_SCL"))
+    (pad "4" thru_hole circle (at 7.62 0) (size 1.5 1.5) (drill 0.8) (layers "*.Cu") (net 4 "I2C_SDA"))
+  )
+  (footprint "Resistor_SMD:R_0402" (layer "B.Cu") (at 48 24)
+    (property "Reference" "R1")
+    (property "Value" "10k")
+    (pad "1" smd rect (at 0 0) (size 0.5 0.5) (layers "B.Cu") (net 7 "U3_A0"))
+    (pad "2" smd rect (at 1 0) (size 0.5 0.5) (layers "B.Cu") (net 2 "+3V3"))
+  )
+  (segment (start 26 25) (end 27.62 35) (width 0.25) (layer "F.Cu") (net 4))
+  (via (at 27 30) (size 0.45) (drill 0.2) (layers "F.Cu" "B.Cu") (net 4))
+)
+"""
+
+
+class TestFabZero(unittest.TestCase):
+    def test_catalog_valid(self) -> None:
+        ok, errors = validate_catalog(CAT)
+        self.assertTrue(ok, f"Catalog validation failed: {errors}")
+
+    def test_roboesp_s3_v5_benchmark(self) -> None:
+        board = load_kicad_project(V5_KICAD, catalog_path=CAT)
+        self.assertEqual(board["schema"], "fabzero/board@0.2")
+        self.assertEqual(board["layer_count"], 6)
+        self.assertEqual(board["dimensions_mm"]["width"], 100.0)
+        self.assertEqual(board["dimensions_mm"]["height"], 100.0)
+        self.assertGreaterEqual(board["component_count"], 200)
+        self.assertEqual(board["routing_stats"]["segments_total"], 2293)
+        self.assertEqual(len(board["tracks"]), 2293)
+        self.assertGreater(len(board["vias"]), 0)
+
+        safety = run_safety_lint(board, catalog_path=CAT)
+        self.assertEqual(safety["summary"]["fail"], 0, safety["checks"])
+        self.assertEqual(safety["summary"]["warn"], 0, safety["checks"])
+
+        addrs = {d["address"] for d in safety["i2c_devices"]}
+        expected = {"0x20", "0x29", "0x3C", "0x40", "0x41", "0x42", "0x51", "0x68", "0x76"}
+        self.assertEqual(addrs, expected)
+
+        vb = build_velxio_board(board, safety, catalog_path=CAT)
+        self.assertEqual(vb["primary_mcu"]["velxio_target"], "esp32-s3")
+        self.assertEqual(vb["companion_sbc"]["velxio_target"], "raspberry-pi-3")
+        self.assertEqual(sorted(vb["companion_sbc"]["uart_link"]), ["PI_TX_TO_S3", "S3_TX_TO_PI"])
+        self.assertEqual(sorted(vb["companion_sbc"]["control_lines"]), ["PI_ALIVE", "PI_SHUTDOWN"])
+        self.assertGreaterEqual(len(vb["wasm_chips"]), 8)
+
+        # Verify Wokwi diagram is dynamically derived from PCB netlist (including series resistors & 9-LED chain!)
+        wk = build_wokwi_diagram(board, catalog_path=CAT)
+        self.assertEqual(wk["version"], 1)
+        part_types = {p["type"] for p in wk["parts"]}
+        for t in ("board-esp32-s3-devkitc-1", "board-ssd1306", "wokwi-mpu6050", "wokwi-hc-sr04", "wokwi-microsd-card", "wokwi-neopixel-matrix"):
+            self.assertIn(t, part_types)
+        rgb = next(p for p in wk["parts"] if p["type"] == "wokwi-neopixel-matrix")
+        self.assertEqual(rgb["attrs"]["cols"], "9")
+        conn_pairs = {(c[0], c[1]) for c in wk["connections"]}
+        self.assertIn(("j21:SDA", "mcu:8"), conn_pairs)
+        self.assertIn(("j21:SCL", "mcu:9"), conn_pairs)
+        self.assertIn(("u8:VCC", "mcu:3V3"), conn_pairs)
+        self.assertIn(("u8:SDA", "mcu:8"), conn_pairs)
+        self.assertIn(("u8:SCL", "mcu:9"), conn_pairs)
+        self.assertIn(("j9:TRIG", "mcu:48"), conn_pairs)
+        self.assertIn(("j9:ECHO", "mcu:47"), conn_pairs)  # traced through R36 voltage divider!
+        self.assertIn(("j20:CS", "mcu:39"), conn_pairs)
+        self.assertIn(("rgb_chain_1:DIN", "mcu:38"), conn_pairs)  # traced through R6!
+
+        # Verify offline standalone HTML integrity (zero external URLs)
+        html = build_html_report(board, safety, velxio=vb, wokwi=wk)
+        self.assertIn("FabZero Pre-Fabrication", html)
+        self.assertIn("pcbCanvas", html)
+        self.assertIn("0x42", html)
+        self.assertNotIn("https://", html)
+        self.assertNotIn("http://", html)
+
+    def test_i2c_collision_caught(self) -> None:
+        board = load_kicad_project(V5_KICAD, catalog_path=CAT)
+        u22 = next(c for c in board["components"] if c["ref"] == "U22")
+        u22["pins"]["2"] = "GND"  # Force U22 from 0x42 -> 0x40 (collides with U10)
+        safety = run_safety_lint(board, catalog_path=CAT)
+        self.assertGreaterEqual(safety["summary"]["fail"], 1)
+        self.assertTrue(any(ch["rule"] == "I2C_COLLISION" and ch["status"] == "FAIL" for ch in safety["checks"]))
+
+    def test_universal_synthetic_board_features(self) -> None:
+        """Proves FabZero parses non-RoboESP gr_line boards, 1-hop resistor straps, DNP skip, voltage & duplicate checks."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pcb = Path(tmp) / "MiniBoard.kicad_pcb"
+            pcb.write_text(MINIMAL_SYNTHETIC_PCB, encoding="utf-8")
+
+            board = load_kicad_project(Path(tmp), catalog_path=CAT)
+            self.assertEqual(board["project"], "MiniBoard")
+            self.assertEqual(board["dimensions_mm"]["width"], 50.0)
+            self.assertEqual(board["dimensions_mm"]["height"], 30.0)
+            self.assertEqual(len(board["outline"]), 4)
+            self.assertEqual(board["duplicate_refs"], ["R1"])
+            self.assertEqual(board["dnp_count"], 1)
+
+            safety = run_safety_lint(board, catalog_path=CAT)
+            by_rule = {ch["rule"]: ch for ch in safety["checks"]}
+            # U2 A0 pulled up through R1 -> +3V3 => 0x41!
+            u2 = next(d for d in safety["i2c_devices"] if d["ref"] == "U2")
+            self.assertEqual(u2["address"], "0x41")
+            # U3 A0 pulled up through R1 -> +3V3 => 0x77!
+            u3 = next(d for d in safety["i2c_devices"] if d["ref"] == "U3")
+            self.assertEqual(u3["address"], "0x77")
+            # U4 is DNP -> skipped from I2C collision even though it shares U3_A0!
+            self.assertEqual(by_rule["I2C_COLLISION"]["status"], "PASS")
+            # Duplicate R1 caught!
+            self.assertEqual(by_rule["DUPLICATE_REFDES"]["status"], "FAIL")
+            # Direct +5V on U1.4 (3.3V ESP32-S3 IO4) caught!
+            self.assertEqual(by_rule["VOLTAGE_DOMAIN"]["status"], "FAIL")
+
+            # Wokwi export works dynamically on this unrelated board too
+            wk = build_wokwi_diagram(board, catalog_path=CAT)
+            conn_pairs = {(c[0], c[1]) for c in wk["connections"]}
+            self.assertIn(("j1:SDA", "mcu:8"), conn_pairs)
+            self.assertIn(("j1:SCL", "mcu:9"), conn_pairs)
+
+            # Embedded payload is valid JSON
+            html = build_html_report(board, safety, wokwi=wk)
+            marker = '<script id="fz-data" type="application/json">'
+            sidx = html.index(marker) + len(marker)
+            eidx = html.index("</script>", sidx)
+            parsed = json.loads(html[sidx:eidx])
+            self.assertEqual(parsed["meta"]["project"], "MiniBoard")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

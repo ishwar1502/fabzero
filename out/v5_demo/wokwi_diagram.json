@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "author": "FabZero v0.2.0 (auto-exported)",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "mcu",
+      "top": 0,
+      "left": 0,
+      "attrs": {
+        "flashSize": "16",
+        "psramSize": "8"
+      }
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "u8",
+      "top": -150,
+      "left": 220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "j9",
+      "top": -20,
+      "left": 230,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-microsd-card",
+      "id": "j20",
+      "top": 120,
+      "left": 220,
+      "attrs": {}
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "j21",
+      "top": 200,
+      "left": -190,
+      "attrs": {
+        "i2cAddress": "0x3c"
+      }
+    },
+    {
+      "type": "wokwi-neopixel-matrix",
+      "id": "rgb_chain_1",
+      "top": -140,
+      "left": -210,
+      "attrs": {
+        "rows": "1",
+        "cols": "9"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "mcu:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "mcu:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "u8:VCC",
+      "mcu:3V3",
+      "red",
+      []
+    ],
+    [
+      "u8:GND",
+      "mcu:GND.1",
+      "black",
+      []
+    ],
+    [
+      "u8:SCL",
+      "mcu:9",
+      "yellow",
+      []
+    ],
+    [
+      "u8:SDA",
+      "mcu:8",
+      "cyan",
+      []
+    ],
+    [
+      "j9:VCC",
+      "mcu:5V",
+      "red",
+      []
+    ],
+    [
+      "j9:TRIG",
+      "mcu:48",
+      "orange",
+      []
+    ],
+    [
+      "j9:ECHO",
+      "mcu:47",
+      "green",
+      []
+    ],
+    [
+      "j9:GND",
+      "mcu:GND.2",
+      "black",
+      []
+    ],
+    [
+      "j20:CS",
+      "mcu:39",
+      "purple",
+      []
+    ],
+    [
+      "j20:DI",
+      "mcu:40",
+      "blue",
+      []
+    ],
+    [
+      "j20:VCC",
+      "mcu:3V3",
+      "red",
+      []
+    ],
+    [
+      "j20:SCK",
+      "mcu:41",
+      "yellow",
+      []
+    ],
+    [
+      "j20:GND",
+      "mcu:GND.3",
+      "black",
+      []
+    ],
+    [
+      "j20:DO",
+      "mcu:42",
+      "green",
+      []
+    ],
+    [
+      "j21:GND",
+      "mcu:GND.4",
+      "black",
+      []
+    ],
+    [
+      "j21:VCC",
+      "mcu:3V3",
+      "red",
+      []
+    ],
+    [
+      "j21:SCL",
+      "mcu:9",
+      "yellow",
+      []
+    ],
+    [
+      "j21:SDA",
+      "mcu:8",
+      "cyan",
+      []
+    ],
+    [
+      "rgb_chain_1:VDD",
+      "mcu:5V",
+      "red",
+      []
+    ],
+    [
+      "rgb_chain_1:VSS",
+      "mcu:GND.1",
+      "black",
+      []
+    ],
+    [
+      "rgb_chain_1:DIN",
+      "mcu:38",
+      "magenta",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

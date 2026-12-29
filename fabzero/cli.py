@@ -1,0 +1,115 @@
+"""FabZero command-line interface."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from . import __version__
+from .catalog import default_catalog_path, load_catalog, validate_catalog
+from .exporter import build_html_report, build_velxio_board, build_wokwi_diagram
+from .importer import load_kicad_project
+from .safety_lint import run_safety_lint
+
+
+def _cmd_inspect(args: argparse.Namespace) -> int:
+    out_dir: Path = args.out
+    out_dir.mkdir(parents=True, exist_ok=True)
+    config = json.loads(args.config.read_text(encoding="utf-8")) if args.config else None
+
+    board = load_kicad_project(args.kicad_dir, catalog_path=args.catalog)
+    safety = run_safety_lint(board, catalog_path=args.catalog, config=config)
+    velxio = build_velxio_board(board, safety, catalog_path=args.catalog)
+    wokwi = build_wokwi_diagram(board, catalog_path=args.catalog)
+
+    (out_dir / "board.json").write_text(json.dumps(board, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "safety_report.json").write_text(json.dumps(safety, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "velxio_board.json").write_text(json.dumps(velxio, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "wokwi_diagram.json").write_text(json.dumps(wokwi, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "wokwi.toml").write_text(
+        '[wokwi]\nversion = 1\nfirmware = "firmware.bin"\nelf = "firmware.elf"\n',
+        encoding="utf-8",
+    )
+    (out_dir / "report.html").write_text(
+        build_html_report(board, safety, velxio=velxio, wokwi=wokwi),
+        encoding="utf-8",
+    )
+
+    s = safety["summary"]
+    active_i2c = [d for d in safety["i2c_devices"] if not d.get("dnp")]
+    print(f"=== FabZero v{__version__} — {board['project']} ===")
+    print(f"Board     : {board['dimensions_mm']['width']} x {board['dimensions_mm']['height']} mm, {board['layer_count']}-layer")
+    print(
+        f"Parsed    : {board['component_count']} components ({board.get('dnp_count', 0)} DNP), "
+        f"{board['net_count']} nets, {board['routing_stats']['segments_total']} segs, {board['routing_stats']['vias']} vias"
+    )
+    print(
+        f"I2C Found : {len(active_i2c)} -> "
+        + (", ".join(f"{d['address']}({d['ref']})" for d in active_i2c) or "none")
+    )
+    print(f"Safety    : {s['pass']} PASS | {s['warn']} WARN | {s['fail']} FAIL")
+    for ch in safety["checks"]:
+        print(f"  [{ch['status']:4s}] {ch['rule']}: {ch['title']}")
+    print(f"Wrote outputs to {out_dir}")
+    return 1 if s["fail"] else 0
+
+
+def _cmd_validate_catalog(args: argparse.Namespace) -> int:
+    ok, errors = validate_catalog(args.catalog)
+    if ok:
+        cat = load_catalog(args.catalog)
+        print(f"Catalog OK: {len(cat.get('parts', {}))} parts validated ({args.catalog})")
+        return 0
+    print(f"Catalog INVALID ({len(errors)} error(s)):")
+    for err in errors:
+        print(f"  - {err}")
+    return 1
+
+
+def _cmd_list_parts(args: argparse.Namespace) -> int:
+    cat = load_catalog(args.catalog).get("parts", {})
+    rows = []
+    for key, entry in sorted(cat.items()):
+        if args.category and entry.get("category") != args.category:
+            continue
+        rows.append((key, entry.get("category", ""), entry.get("sim_backend", ""), entry.get("i2c_base_addr", "-")))
+    for key, category, backend, addr in rows:
+        print(f"{key:26s} {category:15s} {backend:18s} {addr}")
+    print(f"Total: {len(rows)} part(s)")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(
+        prog="fabzero",
+        description="Universal KiCad-to-Simulator bridge & pre-fabrication safety linter.",
+    )
+    ap.add_argument("--version", action="version", version=f"fabzero {__version__}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    insp = sub.add_parser("inspect", help="Parse a KiCad project, run safety lint, and export Velxio/Wokwi bundles.")
+    insp.add_argument("kicad_dir", type=Path, help="Path to directory containing .kicad_pcb and .kicad_sch files")
+    insp.add_argument("--out", type=Path, default=Path("out/fabzero_report"), help="Output directory")
+    insp.add_argument("--catalog", type=Path, default=default_catalog_path(), help="Path to FabZero part catalog JSON")
+    insp.add_argument("--config", type=Path, default=None, help="Optional JSON lint config (e.g. allowed_single_pin_nets)")
+
+    vcat = sub.add_parser("validate-catalog", help="Validate parts.json against the FabZero catalog schema.")
+    vcat.add_argument("--catalog", type=Path, default=default_catalog_path(), help="Path to FabZero part catalog JSON")
+
+    lparts = sub.add_parser("list-parts", help="List supported parts in the FabZero catalog.")
+    lparts.add_argument("--catalog", type=Path, default=default_catalog_path(), help="Path to FabZero part catalog JSON")
+    lparts.add_argument("--category", type=str, default="", help="Filter by category")
+
+    args = ap.parse_args()
+    if args.cmd == "inspect":
+        return _cmd_inspect(args)
+    if args.cmd == "validate-catalog":
+        return _cmd_validate_catalog(args)
+    if args.cmd == "list-parts":
+        return _cmd_list_parts(args)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

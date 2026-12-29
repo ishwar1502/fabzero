@@ -1,0 +1,513 @@
+{
+  "schema": "fabzero/velxio-bundle@0.2",
+  "name": "RoboESP-S3",
+  "dimensions_mm": {
+    "width": 100.0,
+    "height": 100.0,
+    "bounds": [
+      100.0,
+      70.0,
+      200.0,
+      170.0
+    ]
+  },
+  "layer_count": 6,
+  "primary_mcu": {
+    "ref": "U1",
+    "value": "ESP32-S3-WROOM-1-N16R8",
+    "velxio_target": "esp32-s3"
+  },
+  "companion_sbc": {
+    "ref": "J25",
+    "value": "RPI_GPIO_2x20",
+    "velxio_target": "raspberry-pi-3",
+    "shared_nets": [
+      "PI_ALIVE",
+      "PI_SHUTDOWN",
+      "PI_TX_TO_S3",
+      "S3_TX_TO_PI"
+    ],
+    "uart_link": [
+      "PI_TX_TO_S3",
+      "S3_TX_TO_PI"
+    ],
+    "control_lines": [
+      "PI_ALIVE",
+      "PI_SHUTDOWN"
+    ]
+  },
+  "i2c_devices": [
+    {
+      "ref": "U11",
+      "part": "PCA9555PW",
+      "value": "PCA9555PW,118",
+      "address": "0x20",
+      "dnp": false,
+      "straps": [
+        {
+          "pin": "21",
+          "bit": 1,
+          "level": "low",
+          "source": "GND"
+        },
+        {
+          "pin": "2",
+          "bit": 2,
+          "level": "low",
+          "source": "GND"
+        },
+        {
+          "pin": "3",
+          "bit": 4,
+          "level": "low",
+          "source": "GND"
+        }
+      ],
+      "sim_backend": "wasm_chip"
+    },
+    {
+      "ref": "U15",
+      "part": "VL53L0X",
+      "value": "VL53L0X",
+      "address": "0x29",
+      "dnp": false,
+      "straps": [],
+      "sim_backend": "wasm_chip"
+    },
+    {
+      "ref": "J21",
+      "part": "OLED_1.3_I2C",
+      "value": "OLED_1.3_I2C",
+      "address": "0x3C",
+      "dnp": false,
+      "straps": [],
+      "sim_backend": "velxio_builtin"
+    },
+    {
+      "ref": "U10",
+      "part": "PCA9685PW",
+      "value": "PCA9685PW,118",
+      "address": "0x40",
+      "dnp": false,
+      "straps": [
+        {
+          "pin": "1",
+          "bit": 1,
+          "level": "low",
+          "source": "GND"
+        },
+        {
+          "pin": "2",
+          "bit": 2,
+          "level": "low",
+          "source": "GND"
+        },
+        {
+          "pin": "3",
+          "bit": 4,
+          "level": "low",
+          "source": "GND"
+        },
+        {
+          "pin": "4",
+          "bit": 8,
+          "level": "low",
+          "source": "GND"
+        },
+        {
+          "pin": "5",
+          "bit": 16,
+          "level": "low",
+          "source": "GND"
+        },
+        {
+          "pin": "24",
+          "bit": 32,
+          "level": "low",
+          "source": "GND"
+        }
+      ],
+      "sim_backend": "wasm_chip"
+    },
+    {
+      "ref": "U13",
+      "part": "INA226",
+      "value": "INA226AIDGSR",
+      "address": "0x41",
+      "dnp": false,
+      "straps": [
+        {
+          "pin": "2",
+          "bit": 1,
+          "level": "high",
+          "source": "+3V3"
+        },
+        {
+          "pin": "1",
+          "bit": 4,
+          "level": "low",
+          "source": "GND"
+        }
+      ],
+      "sim_backend": "wasm_chip"
+    },
+    {
+      "ref": "U22",
+      "part": "PCA9685PW",
+      "value": "PCA9685PW,118",
+      "address": "0x42",
+      "dnp": false,
+      "straps": [
+        {
+          "pin": "1",
+          "bit": 1,
+          "level": "low",
+          "source": "GND"
+        },
+        {
+          "pin": "2",
+          "bit": 2,
+          "level": "high",
+          "source": "+3V3"
+        },
+        {
+          "pin": "3",
+          "bit": 4,
+          "level": "low",
+          "source": "GND"
+        },
+        {
+          "pin": "4",
+          "bit": 8,
+          "level": "low",
+          "source": "GND"
+        },
+        {
+          "pin": "5",
+          "bit": 16,
+          "level": "low",
+          "source": "GND"
+        },
+        {
+          "pin": "24",
+          "bit": 32,
+          "level": "low",
+          "source": "GND"
+        }
+      ],
+      "sim_backend": "wasm_chip"
+    },
+    {
+      "ref": "U19",
+      "part": "PCF8563T",
+      "value": "PCF8563T",
+      "address": "0x51",
+      "dnp": false,
+      "straps": [],
+      "sim_backend": "wasm_chip"
+    },
+    {
+      "ref": "U8",
+      "part": "MPU-6050",
+      "value": "MPU-6050",
+      "address": "0x68",
+      "dnp": false,
+      "straps": [
+        {
+          "pin": "9",
+          "bit": 1,
+          "level": "low",
+          "source": "GND"
+        }
+      ],
+      "sim_backend": "velxio_builtin"
+    },
+    {
+      "ref": "U14",
+      "part": "BME280",
+      "value": "BME280",
+      "address": "0x76",
+      "dnp": false,
+      "straps": [
+        {
+          "pin": "5",
+          "bit": 1,
+          "level": "low",
+          "source": "GND"
+        }
+      ],
+      "sim_backend": "wasm_chip"
+    }
+  ],
+  "power_rails": [
+    {
+      "net": "+3V3",
+      "kind": "power",
+      "pin_count": 63
+    },
+    {
+      "net": "V_LOGIC_5V",
+      "kind": "power",
+      "pin_count": 24
+    },
+    {
+      "net": "VMOT",
+      "kind": "power",
+      "pin_count": 22
+    },
+    {
+      "net": "+5V_BUCK",
+      "kind": "power",
+      "pin_count": 15
+    },
+    {
+      "net": "VBUS",
+      "kind": "power",
+      "pin_count": 11
+    },
+    {
+      "net": "+5V_PI",
+      "kind": "power",
+      "pin_count": 6
+    },
+    {
+      "net": "VMOT_RAW",
+      "kind": "power",
+      "pin_count": 6
+    },
+    {
+      "net": "CHG_VSYS",
+      "kind": "power",
+      "pin_count": 4
+    },
+    {
+      "net": "BMS_VDD",
+      "kind": "power",
+      "pin_count": 3
+    },
+    {
+      "net": "CHG_VBATGND",
+      "kind": "power",
+      "pin_count": 2
+    },
+    {
+      "net": "CHG_VBATM",
+      "kind": "power",
+      "pin_count": 2
+    },
+    {
+      "net": "GND",
+      "kind": "ground",
+      "pin_count": 197
+    }
+  ],
+  "wasm_chips": [
+    {
+      "ref": "U6",
+      "part": "DRV8833PWP",
+      "value": "DRV8833PWP",
+      "dnp": false
+    },
+    {
+      "ref": "U7",
+      "part": "DRV8833PWP",
+      "value": "DRV8833PWP",
+      "dnp": false
+    },
+    {
+      "ref": "U10",
+      "part": "PCA9685PW",
+      "value": "PCA9685PW,118",
+      "dnp": false
+    },
+    {
+      "ref": "U11",
+      "part": "PCA9555PW",
+      "value": "PCA9555PW,118",
+      "dnp": false
+    },
+    {
+      "ref": "U13",
+      "part": "INA226",
+      "value": "INA226AIDGSR",
+      "dnp": false
+    },
+    {
+      "ref": "U14",
+      "part": "BME280",
+      "value": "BME280",
+      "dnp": false
+    },
+    {
+      "ref": "U15",
+      "part": "VL53L0X",
+      "value": "VL53L0X",
+      "dnp": false
+    },
+    {
+      "ref": "U19",
+      "part": "PCF8563T",
+      "value": "PCF8563T",
+      "dnp": false
+    },
+    {
+      "ref": "U16",
+      "part": "MAX98357A",
+      "value": "MAX98357AETE+T",
+      "dnp": false
+    },
+    {
+      "ref": "U17",
+      "part": "INMP441",
+      "value": "INMP441",
+      "dnp": false
+    },
+    {
+      "ref": "U18",
+      "part": "SN65HVD230DR",
+      "value": "SN65HVD230DR",
+      "dnp": false
+    },
+    {
+      "ref": "U20",
+      "part": "SX1262_LORA_DNP",
+      "value": "SX1262_LORA_DNP",
+      "dnp": true
+    },
+    {
+      "ref": "U22",
+      "part": "PCA9685PW",
+      "value": "PCA9685PW,118",
+      "dnp": false
+    }
+  ],
+  "native_peripherals": [
+    {
+      "ref": "D3",
+      "part": "WS2812B-2020-V6",
+      "value": "WS2812B-2020-V6",
+      "dnp": false
+    },
+    {
+      "ref": "U8",
+      "part": "MPU-6050",
+      "value": "MPU-6050",
+      "dnp": false
+    },
+    {
+      "ref": "J9",
+      "part": "HC_SR04",
+      "value": "HC_SR04_5V",
+      "dnp": false
+    },
+    {
+      "ref": "J20",
+      "part": "MICROSD_TF01A",
+      "value": "MICROSD_TF01A",
+      "dnp": false
+    },
+    {
+      "ref": "J21",
+      "part": "OLED_1.3_I2C",
+      "value": "OLED_1.3_I2C",
+      "dnp": false
+    },
+    {
+      "ref": "U21",
+      "part": "TSOP38238",
+      "value": "TSOP38238",
+      "dnp": false
+    },
+    {
+      "ref": "LD1",
+      "part": "WS2812B-2020-V6",
+      "value": "WS2812B-2020-V6",
+      "dnp": false
+    },
+    {
+      "ref": "LD2",
+      "part": "WS2812B-2020-V6",
+      "value": "WS2812B-2020-V6",
+      "dnp": false
+    },
+    {
+      "ref": "LD3",
+      "part": "WS2812B-2020-V6",
+      "value": "WS2812B-2020-V6",
+      "dnp": false
+    },
+    {
+      "ref": "LD4",
+      "part": "WS2812B-2020-V6",
+      "value": "WS2812B-2020-V6",
+      "dnp": false
+    },
+    {
+      "ref": "LD5",
+      "part": "WS2812B-2020-V6",
+      "value": "WS2812B-2020-V6",
+      "dnp": false
+    },
+    {
+      "ref": "LD6",
+      "part": "WS2812B-2020-V6",
+      "value": "WS2812B-2020-V6",
+      "dnp": false
+    },
+    {
+      "ref": "LD7",
+      "part": "WS2812B-2020-V6",
+      "value": "WS2812B-2020-V6",
+      "dnp": false
+    },
+    {
+      "ref": "LD8",
+      "part": "WS2812B-2020-V6",
+      "value": "WS2812B-2020-V6",
+      "dnp": false
+    }
+  ],
+  "power_components": [
+    {
+      "ref": "U9",
+      "part": "USBLC6-2SC6",
+      "value": "USBLC6-2SC6",
+      "dnp": false
+    },
+    {
+      "ref": "U2",
+      "part": "IP2326",
+      "value": "IP2326",
+      "dnp": false
+    },
+    {
+      "ref": "U3",
+      "part": "HY2120-CB",
+      "value": "HY2120-CB",
+      "dnp": false
+    },
+    {
+      "ref": "U4",
+      "part": "TPS54302DDCR",
+      "value": "TPS54302DDCR",
+      "dnp": false
+    },
+    {
+      "ref": "U5",
+      "part": "SY8089A1AAC",
+      "value": "SY8089A1AAC",
+      "dnp": false
+    },
+    {
+      "ref": "U23",
+      "part": "TPS54531DDAR",
+      "value": "TPS54531DDAR",
+      "dnp": false
+    }
+  ],
+  "safety_summary": {
+    "pass": 9,
+    "warn": 0,
+    "fail": 0
+  }
+}

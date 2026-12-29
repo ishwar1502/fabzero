@@ -1,6 +1,6 @@
 {
-  "schema": "fabzero/catalog@0.1",
-  "description": "Extensible open-source part catalog mapping real KiCad parts/LCSC IDs to Velxio, WASM virtual chips, and behavioral power models.",
+  "schema": "fabzero/catalog@0.2",
+  "description": "Extensible open-source part catalog mapping real KiCad parts/LCSC IDs to Velxio, WASM virtual chips, behavioral power models, Wokwi parts, and declarative safety rules.",
   "parts": {
     "ESP32-S3-WROOM-1-N16R8": {
       "match_values": ["ESP32-S3-WROOM-1-N16R8", "ESP32-S3-WROOM-1"],
@@ -8,7 +8,46 @@
       "category": "mcu",
       "sim_backend": "velxio_mcu",
       "velxio_board": "esp32-s3",
-      "voltage_v": 3.3
+      "wokwi_type": "board-esp32-s3-devkitc-1",
+      "wokwi_attrs": { "flashSize": "16", "psramSize": "8" },
+      "voltage_v": 3.3,
+      "max_io_v": 3.6,
+      "keepout_owner": true,
+      "pin_map": {
+        "1": "GND", "2": "3V3", "3": "EN",
+        "4": "4", "5": "5", "6": "6", "7": "7",
+        "8": "15", "9": "16", "10": "17", "11": "18",
+        "12": "8", "13": "19", "14": "20", "15": "3",
+        "16": "46", "17": "9", "18": "10", "19": "11",
+        "20": "12", "21": "13", "22": "14", "23": "21",
+        "24": "47", "25": "48", "26": "45", "27": "0",
+        "28": "35", "29": "36", "30": "37", "31": "38",
+        "32": "39", "33": "40", "34": "41", "35": "42",
+        "36": "RX", "37": "TX", "38": "2", "39": "1",
+        "40": "GND", "41": "GND"
+      },
+      "safety_rules": {
+        "rule_id": "ESP32_S3_PINS",
+        "reserved_pins": { "28": "IO35/PSRAM", "29": "IO36/PSRAM", "30": "IO37/PSRAM" },
+        "strapping_pins": { "16": "IO46/strap", "26": "IO45/strap" },
+        "power_pins": ["1", "2", "40", "41"]
+      }
+    },
+    "ESP32-C3-MINI-1": {
+      "match_values": ["ESP32-C3-MINI-1", "ESP32-C3-WROOM-02"],
+      "lcsc": ["C2838502", "C2934560"],
+      "category": "mcu",
+      "sim_backend": "velxio_mcu",
+      "velxio_board": "esp32-c3",
+      "wokwi_type": "board-esp32-c3-devkitm-1",
+      "wokwi_attrs": {},
+      "voltage_v": 3.3,
+      "max_io_v": 3.6,
+      "keepout_owner": true,
+      "safety_rules": {
+        "rule_id": "ESP32_C3_PINS",
+        "strapping_pins": { "2": "IO2/strap", "8": "IO8/strap", "9": "IO9/boot" }
+      }
     },
     "RPI_GPIO_2x20": {
       "match_values": ["RPI_GPIO_2x20", "RASPBERRY_PI_40PIN"],
@@ -16,7 +55,12 @@
       "category": "sbc_dock",
       "sim_backend": "velxio_linux",
       "velxio_board": "raspberry-pi-3",
-      "voltage_v": 5.0
+      "voltage_v": 5.0,
+      "safety_rules": {
+        "rule_id": "RPI_POWER_ISO",
+        "isolated_power_pins": { "1": "Pi 3.3V", "17": "Pi 3.3V" },
+        "isolated_bus_pins": { "3": "Pi I2C SDA", "5": "Pi I2C SCL" }
+      }
     },
     "PCA9685PW": {
       "match_values": ["PCA9685PW", "PCA9685"],
@@ -83,6 +127,8 @@
       "lcsc": ["C24112"],
       "category": "i2c_imu",
       "sim_backend": "velxio_builtin",
+      "wokwi_type": "wokwi-mpu6050",
+      "wokwi_pins": { "13": "VCC", "18": "GND", "23": "SCL", "24": "SDA" },
       "i2c_base_addr": "0x68",
       "i2c_addr_bits": { "9": 1 },
       "voltage_v": 3.3
@@ -92,9 +138,20 @@
       "lcsc": [],
       "category": "display",
       "sim_backend": "velxio_builtin",
+      "wokwi_type": "board-ssd1306",
+      "wokwi_pins": { "1": "GND", "2": "VCC", "3": "SCL", "4": "SDA" },
       "i2c_base_addr": "0x3C",
       "i2c_addr_bits": {},
       "voltage_v": 3.3
+    },
+    "HC_SR04": {
+      "match_values": ["HC_SR04", "HC-SR04", "HCSR04"],
+      "lcsc": [],
+      "category": "sensor",
+      "sim_backend": "velxio_builtin",
+      "wokwi_type": "wokwi-hc-sr04",
+      "wokwi_pins": { "1": "VCC", "2": "TRIG", "3": "ECHO", "4": "GND" },
+      "voltage_v": 5.0
     },
     "DRV8833PWP": {
       "match_values": ["DRV8833PWP", "DRV8833", "AT8833CT"],
@@ -109,6 +166,8 @@
       "lcsc": ["C52917434", "C965555"],
       "category": "led_rgb",
       "sim_backend": "velxio_builtin",
+      "wokwi_type": "wokwi-neopixel-matrix",
+      "wokwi_chain_pins": { "din": "3", "dout": "1", "vdd": "4", "vss": "2" },
       "voltage_v": 5.0
     },
     "MICROSD_TF01A": {
@@ -116,6 +175,8 @@
       "lcsc": ["C91145"],
       "category": "storage",
       "sim_backend": "velxio_builtin",
+      "wokwi_type": "wokwi-microsd-card",
+      "wokwi_pins": { "2": "CS", "3": "DI", "4": "VCC", "5": "SCK", "6": "GND", "7": "DO" },
       "voltage_v": 3.3
     },
     "MAX98357A": {
@@ -165,7 +226,15 @@
       "lcsc": ["C2832094"],
       "category": "power_charger",
       "sim_backend": "power_behavioral",
-      "voltage_v": 8.4
+      "voltage_v": 8.4,
+      "safety_rules": {
+        "rule_id": "IP2326_5V_LOCK",
+        "voltage_lock_pins": { "1": "DM", "2": "DP" },
+        "lock_title": "IP2326 USB-C Locked to 5 V",
+        "lock_pass_detail": "DM/DP pins left NC so 5V-rated bucks cannot see 9V-12V QC negotiation.",
+        "lock_warn_title": "IP2326 DM/DP Connected",
+        "lock_warn_detail": "Verify downstream bucks withstand 9-12V QC!"
+      }
     },
     "HY2120-CB": {
       "match_values": ["HY2120-CB", "HY2120"],

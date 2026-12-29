@@ -1,0 +1,123 @@
+# FabZero
+
+**Test, lint, and virtually boot *any* custom KiCad PCB before spending money on fabrication.**
+
+FabZero is an open-source (`AGPL-3.0-only`) **Universal KiCad → Velxio Simulator Bridge & Pre-Fabrication Safety Linter**. It parses KiCad 7/8 `.kicad_sch` and `.kicad_pcb` files directly (zero KiCad install, zero third-party Python dependencies), catches dangerous electrical bugs before fab, resolves dynamic I2C addresses from copper nets and pull-up/pull-down resistor straps, and generates ready-to-run simulation bundles plus an **interactive offline PCB studio**.
+
+> Built as a standalone bridge designed to plug into **[Velxio](https://github.com/davidmonterocrespo24/velxio)** (`AGPL-3.0`) and **Wokwi**.
+
+![RoboESP-S3 v5.0 Pi-Hybrid Benchmark](archive/projects/roboesp-s3-v5/renders/v5_pi_hybrid_comparison.jpg)
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    K["KiCad 7/8 Project\n(.kicad_pcb + .kicad_sch)"] --> I["Importer\n(Edge.Cuts, pads, tracks, vias, DNP)"]
+    C["Declarative Catalog\n(catalog/parts.json)"] --> I
+    I --> B["board.json\n(fabzero/board@0.2)"]
+    B --> L["Rule-Driven Safety Linter\n(I2C, Voltage, Strapping, Keepouts)"]
+    C --> L
+    L --> E["Dynamic Exporters\n(Velxio + Wokwi + Offline Studio)"]
+    B --> E
+    E --> O1["report.html (Interactive PCB Map)"]
+    E --> O2["velxio_board.json"]
+    E --> O3["wokwi_diagram.json + wokwi.toml"]
+```
+
+---
+
+## Key Features (v0.2.0)
+
+- **Pure Python 3.10+ stdlib** — zero runtime dependencies, zero KiCad installation needed, iterative S-expression parser handles large multi-layer routed PCBs safely.
+- **Full PCB Geometry Extraction** — parses `Edge.Cuts` (`gr_rect`, `gr_line`, `gr_arc`, `gr_poly`), copper layers, keepout zones, component metadata (`LCSC`, `MPN`, `DNP` from schematics and footprints), pad dimensions/drills, copper tracks, and vias.
+- **Declarative, Rule-Driven Safety Linter** — zero hardcoded board hacks:
+  - `DUPLICATE_REFDES` — catches duplicate placed reference designators.
+  - `I2C_COLLISION` — resolves runtime addresses from direct power rails **and 1-hop pull-up/pull-down resistor straps**, excluding `DNP` parts.
+  - `ESP32_S3_PINS` / `ESP32_C3_PINS` — declarative reserved & strapping pin checks.
+  - `RPI_POWER_ISO` — prevents 3.3 V back-feeding & dual-master I2C conflicts on Pi docks.
+  - `IP2326_5V_LOCK` — verifies fast-charge negotiation pins stay locked when downstream rails are 5 V-rated.
+  - `VOLTAGE_DOMAIN` — flags direct `>3.6 V` power rails tied to `3.3 V` MCU IO pins (recognizes resistor dividers to `GND`).
+  - `KEEPOUT` — flags foreign components inside antenna/keepout zones (owner-aware).
+  - `DANGLING_NETS` — catches single-pin nets (configurable via `--config`).
+  - `SIM_COVERAGE` — breaks down Velxio native, WASM chip pack, behavioral power, and unmapped IC coverage.
+- **Dynamic Wokwi & Velxio Exporters** — traces peripherals directly from the PCB netlist (including series resistors, voltage dividers, and daisy-chained `WS2812B` strips) and automatically discovers dual-brain MCU ↔ SBC UART/control nets.
+- **100% Offline Interactive Studio (`report.html`)** — pan/zoom HTML5 Canvas PCB map with layer toggles, hover tooltips, click-to-highlight nets across all layers, searchable Safety/I2C/Components/Nets/Coverage tabs, and one-click JSON downloads. Zero external CDNs.
+
+---
+
+## Quickstart
+
+```bash
+# Run directly (no install required)
+python -m fabzero inspect examples/roboesp_s3_v5/kicad --out out/v5_demo
+
+# Validate the community part catalog
+python -m fabzero validate-catalog
+
+# Browse supported parts
+python -m fabzero list-parts
+
+# Optional editable CLI install
+pip install -e .
+fabzero inspect examples/roboesp_s3_v5/kicad --out out/v5_demo
+```
+
+Outputs generated in `out/v5_demo/`:
+- `report.html` — standalone offline interactive PCB map & verification dashboard
+- `board.json` — canonical board graph (`fabzero/board@0.2`)
+- `safety_report.json` — structured safety checks, resolved I2C addresses, power rails, and twin coverage
+- `velxio_board.json` — Velxio dual-brain + WASM virtual chip bundle
+- `wokwi_diagram.json` + `wokwi.toml` — netlist-derived Wokwi simulation project
+
+Optional `--config rules.json` lets you configure board-specific allowances (e.g., `allowed_single_pin_nets` or `ignore_keepout_refs`) without touching FabZero code.
+
+---
+
+## Flagship Benchmark: `RoboESP-S3 v5.0 Pi-Hybrid`
+
+| Metric | Result |
+| :--- | :--- |
+| **Board** | `100 × 100 mm`, 6-layer ENIG |
+| **Parsed** | `214` components (`3` DNP), `173` nets, `2,293` tracks, `676` vias |
+| **Smart Parts Mapped** | `35` parts (`16` Velxio native · `13` WASM chip · `6` behavioral power · `0` unmapped U-refs) |
+| **I2C Bus Resolved** | `9` unique addresses (`0x20, 0x29, 0x3C, 0x40, 0x41, 0x42, 0x51, 0x68, 0x76`) |
+| **Safety Gate** | `9 PASS · 0 WARN · 0 FAIL` |
+| **Dual-Brain Link** | `U1 (esp32-s3) ↔ J25 (raspberry-pi-3)` auto-detected (`S3_TX_TO_PI`, `PI_TX_TO_S3`, `PI_ALIVE`, `PI_SHUTDOWN`) |
+| **Wokwi Auto-Trace** | OLED, MPU-6050, HC-SR04 (through `R36` divider), microSD, and 9-LED WS2812B chain (through `R6`) |
+
+---
+
+## Repository Layout
+
+```text
+fabzero/
+├── fabzero/             # Pure-Python core: sexp_parser, catalog, importer, safety_lint, exporter, cli
+├── catalog/             # parts.json + JSON Schema (schema.json)
+├── chips/               # Virtual IC library (C99 -> WASM for velxio-chips); starts with PCA9685
+├── examples/            # Flagship benchmark KiCad project (roboesp_s3_v5)
+├── tests/               # Unit & regression suite (RoboESP-S3 v5 + synthetic universal boards)
+├── archive/             # Historical RoboESP-S3 v3/v4/v4.1/v5 hardware files, renders & specs
+├── .github/workflows/   # CI workflow (catalog validation, unittest, benchmark inspect)
+├── pyproject.toml       # PEP 621 package & CLI definition
+├── CONTRIBUTING.md      # Contributor guide for catalog parts & WASM chips
+└── LICENSE              # Full GNU AGPLv3 license text
+```
+
+---
+
+## Roadmap
+
+- [x] **Phase 1 — MVP (`v0.1.0`):** KiCad S-expression importer, I2C strap resolver, safety linter, HTML dashboard, RoboESP-S3 v5 benchmark.
+- [x] **Phase 1.5 — Universal Polish (`v0.2.0`):** Full `Edge.Cuts` geometry, rule-driven catalog & safety checks, 1-hop pull-up/pull-down straps, voltage-domain & duplicate-refdes checks, dynamic Wokwi/Velxio exporters, interactive offline Canvas PCB studio, `pyproject.toml` & CI.
+- [x] **Chip Pack Seed:** `chips/pca9685/pca9685.chip.c` (`SLEEP`/`PRE_SCALE`/`AUTO_INC` register model).
+- [ ] **Phase 2:** Dockerized WASM build + host C tests for Wave-1 chip pack (`PCA9685`, `PCA9555`, `INA226`, `BME280`, `VL53L0X`, `PCF8563T`, `DRV8833`).
+- [ ] **Phase 3:** Behavioral power/BMS co-simulator + live Three.js 3D PCB twin wired to simulation state.
+- [ ] **Phase 4:** Dual QEMU sync (`ESP32-S3 ↔ Raspberry Pi` UART/shutdown bridge) + `docker compose up` one-command launch.
+
+---
+
+## License
+
+`AGPL-3.0-only` — see [LICENSE](LICENSE). Compatible with upstream [davidmonterocrespo24/velxio](https://github.com/davidmonterocrespo24/velxio).
