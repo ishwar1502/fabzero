@@ -1,0 +1,12 @@
+{
+  "name": "BME280 Temp / Humidity / Pressure Sensor",
+  "author": "FabZero Contributors",
+  "license": "AGPL-3.0",
+  "target": "velxio-chips / wasm",
+  "pins": ["GND","CSB","SDI","SCK","SDO","VDDIO","GND","VDD"],
+  "controls": [
+    { "id": "temp_c", "label": "Temperature (C)", "type": "range", "min": -40, "max": 85, "step": 0.5 },
+    { "id": "press_hpa", "label": "Pressure (hPa)", "type": "range", "min": 300, "max": 1100, "step": 0.5 },
+    { "id": "hum_pct", "label": "Humidity (%RH)", "type": "range", "min": 0, "max": 100, "step": 1 }
+  ]
+}

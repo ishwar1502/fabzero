@@ -1,0 +1,12 @@
+{
+  "name": "INA226 High-Precision I2C Power Monitor",
+  "author": "FabZero Contributors",
+  "license": "AGPL-3.0",
+  "target": "velxio-chips / wasm",
+  "pins": ["A1","A0","ALERT","SDA","SCL","VS","GND","VBUS","IN-","IN+"],
+  "controls": [
+    { "id": "bus_v", "label": "Bus Voltage (V)", "type": "range", "min": 0, "max": 36, "step": 0.1 },
+    { "id": "current_a", "label": "Load Current (A)", "type": "range", "min": -5, "max": 15, "step": 0.05 },
+    { "id": "shunt_mohm", "label": "Shunt Resistor (mOhm)", "type": "readonly" }
+  ]
+}

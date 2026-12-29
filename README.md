@@ -56,8 +56,9 @@ python -m fabzero inspect examples/roboesp_s3_v5/kicad --out out/v5_demo
 # Validate the community part catalog
 python -m fabzero validate-catalog
 
-# Browse supported parts
+# Browse supported parts & Wave-1 virtual chip build status
 python -m fabzero list-parts
+python -m fabzero chips
 
 # Optional editable CLI install
 pip install -e .
@@ -111,8 +112,7 @@ fabzero/
 
 - [x] **Phase 1 — MVP (`v0.1.0`):** KiCad S-expression importer, I2C strap resolver, safety linter, HTML dashboard, RoboESP-S3 v5 benchmark.
 - [x] **Phase 1.5 — Universal Polish (`v0.2.0`):** Full `Edge.Cuts` geometry, rule-driven catalog & safety checks, 1-hop pull-up/pull-down straps, voltage-domain & duplicate-refdes checks, dynamic Wokwi/Velxio exporters, interactive offline Canvas PCB studio, `pyproject.toml` & CI.
-- [x] **Chip Pack Seed:** `chips/pca9685/pca9685.chip.c` (`SLEEP`/`PRE_SCALE`/`AUTO_INC` register model).
-- [ ] **Phase 2:** Dockerized WASM build + host C tests for Wave-1 chip pack (`PCA9685`, `PCA9555`, `INA226`, `BME280`, `VL53L0X`, `PCF8563T`, `DRV8833`).
+- [x] **Phase 2 — Wave-1 Virtual Chip Pack (`v0.3.0`):** Portable C99 + `.chip.json` + `.chip.wasm` models for all 7 core ICs (`PCA9685`, `PCA9555`, `INA226`, `BME280`, `VL53L0X`, `PCF8563T`, `DRV8833`), C99 host unit-test suite (`chips/tests/test_chips.c`), `chips/Dockerfile`, `fabzero chips` CLI, and live chip readiness badges inside `report.html`.
 - [ ] **Phase 3:** Behavioral power/BMS co-simulator + live Three.js 3D PCB twin wired to simulation state.
 - [ ] **Phase 4:** Dual QEMU sync (`ESP32-S3 ↔ Raspberry Pi` UART/shutdown bridge) + `docker compose up` one-command launch.
 

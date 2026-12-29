@@ -374,6 +374,22 @@ def build_html_report(
         for c in board["components"]
     ]
 
+    chips_root = Path(__file__).resolve().parent.parent / "chips"
+    chip_status: List[dict] = []
+    if chips_root.is_dir():
+        for d in sorted(p for p in chips_root.iterdir() if p.is_dir() and p.name not in ("common", "tests")):
+            c_ok = (d / f"{d.name}.chip.c").exists()
+            j_ok = (d / f"{d.name}.chip.json").exists()
+            w_ok = (d / f"{d.name}.chip.wasm").exists()
+            if c_ok or j_ok:
+                chip_status.append({
+                    "name": d.name,
+                    "src": c_ok,
+                    "manifest": j_ok,
+                    "wasm": w_ok,
+                    "status": "WASM READY" if w_ok else ("C99 READY" if c_ok else "MANIFEST"),
+                })
+
     payload = {
         "meta": {
             "version": __version__,
@@ -396,6 +412,7 @@ def build_html_report(
         "safety": safety,
         "velxio": velxio_data,
         "wokwi": wokwi_data,
+        "chips": chip_status,
     }
     embedded_json = _safe_json_for_script(payload)
     proj_esc = html.escape(board["project"])
@@ -420,7 +437,7 @@ def build_html_report(
   .wrap{{max-width:1440px;margin:0 auto;padding:18px 20px 36px}}
   header{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--b);margin-bottom:16px}}
   .brand{{display:flex;align-items:center;gap:12px}}
-  .logo{{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#0891b2,#10b981);display:grid;place-items:center;font-weight:800;font-family:var(--mono);font-size:15px;color:#041016;box-shadow:0 0 24px rgba(34,211,238,.25)}}
+  .logo{{width:36px;height:36px;flex-shrink:0;border-radius:10px;background:linear-gradient(135deg,#0891b2,#10b981);display:grid;place-items:center;font-weight:800;font-family:var(--mono);font-size:15px;color:#041016;box-shadow:0 0 24px rgba(34,211,238,.25)}}
   h1{{margin:0;font-size:19px;letter-spacing:-.02em}}
   .sub{{color:var(--mut);font-size:11.5px;font-family:var(--mono);margin-top:2px}}
   .dl-bar{{display:flex;flex-wrap:wrap;gap:6px}}
@@ -438,6 +455,7 @@ def build_html_report(
   .panel-hd{{padding:10px 14px;background:var(--bg2);border-bottom:1px solid var(--b);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}}
   .panel-hd h2{{margin:0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}}
   .pcb-wrap{{position:relative;height:520px;background:#050910;overflow:hidden;cursor:grab}}
+  @media(max-width:640px){{.pcb-wrap{{height:360px}}}}
   .pcb-wrap:active{{cursor:grabbing}}
   canvas#pcbCanvas{{width:100%;height:100%;display:block}}
   .pcb-controls{{padding:8px 12px;border-top:1px solid var(--b);background:var(--bg2);display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;font-family:var(--mono)}}
@@ -553,7 +571,30 @@ def build_html_report(
     a.href = URL.createObjectURL(blob); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 500);
   }};
-  document.getElementById("dlBoard").onclick = () => dlJson("board.json", DATA);
+  const buildCanonicalBoard = () => ({{
+    schema: "fabzero/board@0.2",
+    project: M.project,
+    source_pcb: M.source_pcb,
+    dimensions_mm: M.dims,
+    outline: M.outline,
+    copper_layers: M.layers,
+    layer_count: M.layer_count,
+    keepouts: M.keepouts,
+    routing_stats: M.routing,
+    component_count: M.component_count,
+    dnp_count: M.dnp_count,
+    net_count: M.net_count,
+    components: DATA.components.map(c => ({{
+      ref: c.r, value: c.v, footprint: c.f, layer: c.l, x: c.x, y: c.y, rot: c.rot,
+      sheet: c.sh, lcsc: c.lcsc, dnp: c.dnp, category: c.cat, catalog_id: c.cid || null,
+      sim_backend: c.b, pins: c.pins,
+      pads: c.pads.map(p => ({{pin:p[0], net:p[1], x:p[2], y:p[3], w:p[4], h:p[5], shape:p[6], drill:p[7]}}))
+    }})),
+    nets: DATA.nets,
+    tracks: DATA.tracks,
+    vias: DATA.vias
+  }});
+  document.getElementById("dlBoard").onclick = () => dlJson("board.json", buildCanonicalBoard());
   document.getElementById("dlSafety").onclick = () => dlJson("safety_report.json", DATA.safety);
   document.getElementById("dlVelxio").onclick = () => dlJson("velxio_board.json", DATA.velxio);
   document.getElementById("dlWokwi").onclick = () => dlJson("wokwi_diagram.json", DATA.wokwi);
@@ -784,10 +825,21 @@ def build_html_report(
   addToggle("Vias", () => showVias, v => showVias = v);
   addToggle("Keepouts", () => showKeepouts, v => showKeepouts = v);
 
-  function selectNet(net) {{
+  function selectNet(net, autoFrame=false) {{
     selectedNet = net || null; selectedRef = null;
     if (selectedNet) {{
       const pins = DATA.nets[selectedNet] || [];
+      if (autoFrame) {{
+        let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+        for (const p of allPads) if (p.net === selectedNet) {{ x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); }}
+        for (const t of DATA.tracks) if (t[6] === selectedNet) {{ x0=Math.min(x0,t[0],t[2]); y0=Math.min(y0,t[1],t[3]); x1=Math.max(x1,t[0],t[2]); y1=Math.max(y1,t[1],t[3]); }}
+        if (isFinite(x0)) {{
+          const r = wrap.getBoundingClientRect();
+          camX = (x0+x1)/2; camY = (y0+y1)/2;
+          const nw = Math.max(8, x1-x0+8), nh = Math.max(8, y1-y0+8);
+          scale = Math.max(baseScale, Math.min(baseScale*6, Math.min((r.width-48)/nw, (r.height-48)/nh)));
+        }}
+      }}
       selText.innerHTML = `<strong class="cyan">NET: ${{esc(selectedNet)}}</strong> · ${{pins.length}} pin(s): <span class="muted">${{esc(pins.slice(0,12).join(", "))}}${{pins.length>12?" …":""}}</span>`;
       selBanner.style.display = "flex";
     }} else {{
@@ -934,7 +986,7 @@ def build_html_report(
     const go = () => renderNets(document.getElementById("nSearch").value, document.getElementById("nMode").value);
     document.getElementById("nSearch").oninput = go;
     document.getElementById("nMode").onchange = go;
-    tabBody.querySelectorAll("tr.clickrow").forEach(tr => tr.onclick = () => selectNet(tr.dataset.net));
+    tabBody.querySelectorAll("tr.clickrow").forEach(tr => tr.onclick = () => selectNet(tr.dataset.net, true));
   }}
 
   function renderCoverage() {{
@@ -958,6 +1010,9 @@ def build_html_report(
         <div class="cov-box"><h3>Behavioral Power (${{pb.length}})</h3><div class="tags">${{tagList(pb)}}</div></div>
         <div class="cov-box"><h3>Unmapped U-refs (${{um.length}})</h3><div class="tags">${{tagList(um)}}</div></div>
       </div>
+      <div class="cov-box" style="margin-top:10px"><h3>Wave-1 Virtual Chip Pack (${{(DATA.chips||[]).length}} models)</h3>
+        <div class="tags">${{(DATA.chips||[]).map(ch => `<span class="pill ${{ch.wasm?'ok':'warn'}}" title="${{esc(ch.name)}}">${{esc(ch.name.toUpperCase())}}: ${{esc(ch.status)}}</span>`).join("") || `<span class="dim mono">none</span>`}}</div>
+      </div>
       <div class="cov-box" style="margin-top:10px"><h3>Velxio &amp; Wokwi Auto-Export Summary</h3>
         <div class="mono" style="font-size:11.5px;color:var(--txt);margin-bottom:4px">Dual-Brain Link: ${{esc(dual)}}</div>
         <div class="mono muted" style="font-size:11.5px">Wokwi Export: ${{DATA.wokwi.parts.length}} parts · ${{DATA.wokwi.connections.length}} auto-traced wires</div>
@@ -976,6 +1031,13 @@ def build_html_report(
     else renderCoverage();
   }}
   document.querySelectorAll(".tab").forEach(t => t.onclick = () => showTab(t.dataset.tab));
+
+  // Keyboard shortcuts: Esc = clear selection, F = fit board
+  window.addEventListener("keydown", e => {{
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
+    if (e.key === "Escape") clearSel();
+    else if (e.key === "f" || e.key === "F") fitBoard();
+  }});
 
   // Boot
   window.addEventListener("resize", resizeCanvas);

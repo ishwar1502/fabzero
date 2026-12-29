@@ -67,6 +67,27 @@ def _cmd_validate_catalog(args: argparse.Namespace) -> int:
     return 1
 
 
+def _cmd_list_chips(args: argparse.Namespace) -> int:
+    chips_dir: Path = args.chips_dir
+    if not chips_dir.is_dir():
+        print(f"Chips directory not found: {chips_dir}")
+        return 1
+    found = 0
+    for d in sorted(p for p in chips_dir.iterdir() if p.is_dir() and p.name not in ("common", "tests")):
+        c_file = d / f"{d.name}.chip.c"
+        j_file = d / f"{d.name}.chip.json"
+        w_file = d / f"{d.name}.chip.wasm"
+        if not c_file.exists() and not j_file.exists():
+            continue
+        found += 1
+        src = "C99" if c_file.exists() else "-"
+        man = "JSON" if j_file.exists() else "-"
+        wasm = f"WASM ({w_file.stat().st_size} B)" if w_file.exists() else "no-wasm"
+        print(f"{d.name:14s}  {src:4s}  {man:5s}  {wasm}")
+    print(f"Total: {found} virtual chip(s)")
+    return 0
+
+
 def _cmd_list_parts(args: argparse.Namespace) -> int:
     cat = load_catalog(args.catalog).get("parts", {})
     rows = []
@@ -101,6 +122,14 @@ def main() -> int:
     lparts.add_argument("--catalog", type=Path, default=default_catalog_path(), help="Path to FabZero part catalog JSON")
     lparts.add_argument("--category", type=str, default="", help="Filter by category")
 
+    lchips = sub.add_parser("chips", help="List Wave-1 virtual chips and their C99/WASM build status.")
+    lchips.add_argument(
+        "--chips-dir",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent / "chips",
+        help="Path to FabZero chips directory",
+    )
+
     args = ap.parse_args()
     if args.cmd == "inspect":
         return _cmd_inspect(args)
@@ -108,6 +137,8 @@ def main() -> int:
         return _cmd_validate_catalog(args)
     if args.cmd == "list-parts":
         return _cmd_list_parts(args)
+    if args.cmd == "chips":
+        return _cmd_list_chips(args)
     return 0
 
 

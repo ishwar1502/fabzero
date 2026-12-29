@@ -1,0 +1,11 @@
+{
+  "name": "DRV8833PWP Dual H-Bridge Motor Driver",
+  "author": "FabZero Contributors",
+  "license": "AGPL-3.0",
+  "target": "velxio-chips / wasm",
+  "pins": ["nSLEEP","AOUT1","AISEN","AOUT2","BOUT2","BISEN","BOUT1","nFAULT","BIN1","BIN2","VCP","VM","GND","VINT","AIN2","AIN1"],
+  "controls": [
+    { "id": "load_a", "label": "Motor A Current (A)", "type": "range", "min": 0, "max": 5, "step": 0.1 },
+    { "id": "load_b", "label": "Motor B Current (A)", "type": "range", "min": 0, "max": 5, "step": 0.1 }
+  ]
+}

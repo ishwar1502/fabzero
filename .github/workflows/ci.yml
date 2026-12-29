@@ -29,3 +29,14 @@ jobs:
 
       - name: Inspect flagship RoboESP-S3 v5 benchmark
         run: python -m fabzero inspect examples/roboesp_s3_v5/kicad --out /tmp/fabzero_v5_out
+
+      - name: List virtual chip pack status
+        run: python -m fabzero chips
+
+  chips-c99:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and run Wave-1 C99 virtual chip tests
+        run: bash chips/build_all.sh test

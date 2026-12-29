@@ -203,6 +203,16 @@ class TestFabZero(unittest.TestCase):
             parsed = json.loads(html[sidx:eidx])
             self.assertEqual(parsed["meta"]["project"], "MiniBoard")
 
+    def test_wave1_chip_pack_present(self) -> None:
+        chips_dir = ROOT / "chips"
+        expected = ("pca9685", "pca9555", "ina226", "bme280", "vl53l0x", "pcf8563", "drv8833")
+        for name in expected:
+            cdir = chips_dir / name
+            self.assertTrue((cdir / f"{name}.chip.c").is_file(), f"Missing {name}.chip.c")
+            manifest = json.loads((cdir / f"{name}.chip.json").read_text(encoding="utf-8"))
+            self.assertIn("pins", manifest)
+            self.assertIn("AGPL", manifest.get("license", ""))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

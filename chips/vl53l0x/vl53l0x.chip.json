@@ -1,0 +1,10 @@
+{
+  "name": "VL53L0X Time-of-Flight Laser Ranging Sensor",
+  "author": "FabZero Contributors",
+  "license": "AGPL-3.0",
+  "target": "velxio-chips / wasm",
+  "pins": ["AVDDVCSEL","AVSSVCSEL","GND","GND2","XSHUT","GND3","GPIO1","DNC","SDA","SCL","AVDD","GND4"],
+  "controls": [
+    { "id": "distance_mm", "label": "Obstacle Distance (mm)", "type": "range", "min": 20, "max": 2200, "step": 10 }
+  ]
+}
