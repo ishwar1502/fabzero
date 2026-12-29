@@ -263,6 +263,25 @@ def _make_handler(state: StudioState):
             if path == "/" or path == "/index.html":
                 self._send(HTTPStatus.OK, _LANDING_HTML.replace("__VER__", __version__).encode("utf-8"), "text/html; charset=utf-8")
                 return
+            if path.startswith("/static/"):
+                static_dir = (Path(__file__).resolve().parent / "static").resolve()
+                fname = path[len("/static/"):]
+                if "/" in fname or "\\" in fname or ".." in fname or not fname:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"error": "forbidden"})
+                    return
+                target = (static_dir / fname).resolve()
+                if target.parent != static_dir or not target.is_file():
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+                    return
+                ctype = {
+                    ".js": "application/javascript; charset=utf-8",
+                    ".png": "image/png",
+                    ".svg": "image/svg+xml",
+                    ".css": "text/css; charset=utf-8",
+                    ".wasm": "application/wasm",
+                }.get(target.suffix.lower(), "application/octet-stream")
+                self._send(HTTPStatus.OK, target.read_bytes(), ctype)
+                return
             if path == "/api/health":
                 chips = _chip_inventory()
                 cat = load_catalog(state.catalog_path).get("parts", {})

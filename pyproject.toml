@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fabzero"
-version = "1.1.0"
-description = "Universal KiCad-to-Velxio Simulator Bridge & Pre-Fabrication Safety Linter"
+version = "2.0.0"
+description = "Universal KiCad-to-Velxio Simulator Bridge, Pre-Fabrication Safety Linter & Circuits Workbench"
 readme = "README.md"
 license = { text = "AGPL-3.0-only" }
 requires-python = ">=3.10"
 dependencies = []
-keywords = ["kicad", "pcb", "simulator", "velxio", "wokwi", "esp32", "hardware", "dfm", "linter"]
+keywords = ["kicad", "pcb", "simulator", "velxio", "wokwi", "esp32", "hardware", "dfm", "linter", "circuits"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
   "Intended Audience :: Manufacturing",
   "License :: OSI Approved :: GNU Affero General Public License v3 (AGPLv3)",
@@ -35,4 +35,4 @@ fabzero = "fabzero.cli:main"
 include = ["fabzero*"]
 
 [tool.setuptools.package-data]
-fabzero = ["../catalog/*.json"]
+fabzero = ["../catalog/*.json", "static/*"]

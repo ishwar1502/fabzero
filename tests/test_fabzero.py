@@ -296,9 +296,18 @@ class TestFabZero(unittest.TestCase):
             self.assertIn("qemu-xtensa", tc)
 
             wb_html = urllib.request.urlopen(f"{base}/workbench", timeout=5).read().decode("utf-8")
-            self.assertIn("FabZero Interactive PCB Workbench", wb_html)
-            self.assertIn("btnFlash", wb_html)
+            self.assertIn("FabZero Circuits", wb_html)
+            self.assertIn("btnSim", wb_html)
+            self.assertIn("/static/wokwi_elements.js", wb_html)
             self.assertNotIn("https://", wb_html)
+
+            # Static bundled assets (real @wokwi/elements + real CAD PCB artwork)
+            js_bytes = urllib.request.urlopen(f"{base}/static/wokwi_elements.js", timeout=5).read()
+            self.assertGreater(len(js_bytes), 30000)
+            png_top = urllib.request.urlopen(f"{base}/static/roboesp_v5_top.png", timeout=5).read()
+            self.assertTrue(png_top.startswith(b"\x89PNG"))
+            png_bot = urllib.request.urlopen(f"{base}/static/roboesp_v5_bottom.png", timeout=5).read()
+            self.assertTrue(png_bot.startswith(b"\x89PNG"))
 
             # Dual-brain REST cycle
             def post(path: str, data: dict) -> dict:
