@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import tempfile
 import threading
 import uuid
@@ -19,6 +20,7 @@ from .exporter import build_html_report, build_velxio_board, build_wokwi_diagram
 from .importer import load_kicad_project
 from .power_sim import run_default_scenarios
 from .safety_lint import run_safety_lint
+from .workbench_ui import build_workbench_html
 
 _LANDING_HTML = """<!DOCTYPE html>
 <html lang="en">
@@ -63,7 +65,8 @@ _LANDING_HTML = """<!DOCTYPE html>
     </div>
     <div class="row" style="margin:0">
       <span class="pill" id="healthPill">Checking...</span>
-      <a class="btn pri" href="/api/demo/report">Launch RoboESP-S3 v5 Demo</a>
+      <a class="btn pri" href="/workbench">⚡ Open Workbench (Wire &amp; Flash)</a>
+      <a class="btn" href="/api/demo/report">2D/3D Inspector</a>
     </div>
   </header>
 
@@ -273,6 +276,18 @@ def _make_handler(state: StudioState):
                 return
             if path == "/api/chips":
                 self._send_json(HTTPStatus.OK, {"chips": _chip_inventory()})
+                return
+            if path == "/api/toolchains":
+                self._send_json(HTTPStatus.OK, {
+                    "arduino-cli": shutil.which("arduino-cli") is not None,
+                    "platformio": shutil.which("pio") is not None,
+                    "qemu-xtensa": shutil.which("qemu-system-xtensa") is not None,
+                    "docker": shutil.which("docker") is not None,
+                })
+                return
+            if path == "/workbench" or path == "/workbench/":
+                html_doc = build_workbench_html(__version__)
+                self._send(HTTPStatus.OK, html_doc.encode("utf-8"), "text/html; charset=utf-8")
                 return
             if path == "/api/sim":
                 self._send_json(HTTPStatus.OK, {"scenarios": run_default_scenarios()})

@@ -291,6 +291,15 @@ class TestFabZero(unittest.TestCase):
             sim = json.loads(urllib.request.urlopen(f"{base}/api/sim", timeout=5).read())
             self.assertEqual(len(sim["scenarios"]), 6)
 
+            tc = json.loads(urllib.request.urlopen(f"{base}/api/toolchains", timeout=5).read())
+            self.assertIn("docker", tc)
+            self.assertIn("qemu-xtensa", tc)
+
+            wb_html = urllib.request.urlopen(f"{base}/workbench", timeout=5).read().decode("utf-8")
+            self.assertIn("FabZero Interactive PCB Workbench", wb_html)
+            self.assertIn("btnFlash", wb_html)
+            self.assertNotIn("https://", wb_html)
+
             # Dual-brain REST cycle
             def post(path: str, data: dict) -> dict:
                 req = urllib.request.Request(
