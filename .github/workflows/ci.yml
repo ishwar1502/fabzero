@@ -33,6 +33,9 @@ jobs:
       - name: List virtual chip pack status
         run: python -m fabzero chips
 
+      - name: Run behavioral power & BMS fault-injection scenarios
+        run: python -m fabzero sim
+
   chips-c99:
     runs-on: ubuntu-latest
     steps:

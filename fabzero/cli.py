@@ -10,6 +10,7 @@ from . import __version__
 from .catalog import default_catalog_path, load_catalog, validate_catalog
 from .exporter import build_html_report, build_velxio_board, build_wokwi_diagram
 from .importer import load_kicad_project
+from .power_sim import run_default_scenarios
 from .safety_lint import run_safety_lint
 
 
@@ -65,6 +66,24 @@ def _cmd_validate_catalog(args: argparse.Namespace) -> int:
     for err in errors:
         print(f"  - {err}")
     return 1
+
+
+def _cmd_sim(args: argparse.Namespace) -> int:
+    scenarios = run_default_scenarios()
+    print(f"=== FabZero v{__version__} Behavioral Power & BMS Scenarios ===")
+    print(f"{'Scenario':24s} {'BMS':9s} {'V_BUS':7s} {'+5V_PI':7s} {'+3V3':6s} {'I_TOT':6s} {'DRV':5s}  Alerts")
+    for sc in scenarios:
+        r = sc["result"]
+        alerts = "; ".join(r["rail_alerts"]) or ("charging" if r["charging"] else "OK")
+        print(
+            f"{sc['scenario']:24s} {r['bms_state']:9s} {r['v_bus']:6.2f}V {r['v_5v_pi']:6.2f}V "
+            f"{r['v_3v3']:5.2f}V {r['i_total_a']:5.2f}A {'FAULT' if r['drv_fault'] else 'OK':5s}  {alerts}"
+        )
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(scenarios, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote power scenarios JSON to {args.out}")
+    return 0
 
 
 def _cmd_list_chips(args: argparse.Namespace) -> int:
@@ -130,6 +149,9 @@ def main() -> int:
         help="Path to FabZero chips directory",
     )
 
+    sim = sub.add_parser("sim", help="Run behavioral power & BMS fault-injection scenarios.")
+    sim.add_argument("--out", type=Path, default=None, help="Optional JSON output path")
+
     args = ap.parse_args()
     if args.cmd == "inspect":
         return _cmd_inspect(args)
@@ -139,6 +161,8 @@ def main() -> int:
         return _cmd_list_parts(args)
     if args.cmd == "chips":
         return _cmd_list_chips(args)
+    if args.cmd == "sim":
+        return _cmd_sim(args)
     return 0
 
 

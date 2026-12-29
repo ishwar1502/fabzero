@@ -1,4 +1,4 @@
-"""FabZero — Open-source universal KiCad-to-Simulator bridge & safety linter."""
+"""FabZero — Open-source universal KiCad-to-Simulator bridge, safety linter & virtual twin."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = ["__version__"]

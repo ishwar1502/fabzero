@@ -11,6 +11,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 from . import __version__
 from .catalog import load_catalog
+from .twin_ui import TWIN_CSS, TWIN_JS, load_wasm_base64_map
 
 _RAIL_3V3_RE = re.compile(r"^(?:\+?3V3(?:_[A-Z0-9]+)?|\+?3\.3V(?:_[A-Z0-9]+)?|VDD(?:_3V3)?)$", re.IGNORECASE)
 _RAIL_5V_RE = re.compile(r"^(?:\+?5V(?:_[A-Z0-9]+)?|V_LOGIC_5V|VBUS)$", re.IGNORECASE)
@@ -413,6 +414,7 @@ def build_html_report(
         "velxio": velxio_data,
         "wokwi": wokwi_data,
         "chips": chip_status,
+        "wasm": load_wasm_base64_map(),
     }
     embedded_json = _safe_json_for_script(payload)
     proj_esc = html.escape(board["project"])
@@ -492,6 +494,7 @@ def build_html_report(
   .tag{{font-family:var(--mono);font-size:10.5px;background:var(--card2);border:1px solid var(--b);padding:2px 6px;border-radius:6px;cursor:pointer}}
   .tag:hover{{border-color:var(--cy);color:var(--cy)}}
   .empty{{padding:22px;text-align:center;color:var(--dim);font-family:var(--mono)}}
+__TWIN_CSS__
 </style>
 </head>
 <body>
@@ -537,10 +540,12 @@ def build_html_report(
     <section class="panel">
       <div class="tabs" id="tabBar">
         <button class="tab active" data-tab="safety">Safety ({s["pass"]}/{s["warn"]}/{s["fail"]})</button>
-        <button class="tab" data-tab="i2c">I2C Bus ({len(safety["i2c_devices"])})</button>
-        <button class="tab" data-tab="components">Components ({board["component_count"]})</button>
+        <button class="tab" data-tab="twin">3D Twin</button>
+        <button class="tab" data-tab="power">Power &amp; Faults</button>
+        <button class="tab" data-tab="i2c">I2C ({len(safety["i2c_devices"])})</button>
+        <button class="tab" data-tab="components">Parts ({board["component_count"]})</button>
         <button class="tab" data-tab="nets">Nets ({board["net_count"]})</button>
-        <button class="tab" data-tab="coverage">Twin &amp; Export</button>
+        <button class="tab" data-tab="coverage">Twin Info</button>
       </div>
       <div class="tab-body" id="tabBody"></div>
     </section>
@@ -1025,12 +1030,16 @@ def build_html_report(
     activeTab = name;
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
     if (name === "safety") renderSafety();
+    else if (name === "twin") renderTwinTab();
+    else if (name === "power") renderPowerTab();
     else if (name === "i2c") renderI2C();
     else if (name === "components") renderComponents();
     else if (name === "nets") renderNets();
     else renderCoverage();
   }}
   document.querySelectorAll(".tab").forEach(t => t.onclick = () => showTab(t.dataset.tab));
+
+__TWIN_JS__
 
   // Keyboard shortcuts: Esc = clear selection, F = fit board
   window.addEventListener("keydown", e => {{
@@ -1048,4 +1057,4 @@ def build_html_report(
 </script>
 </body>
 </html>
-"""
+""".replace("__TWIN_CSS__", TWIN_CSS).replace("__TWIN_JS__", TWIN_JS)

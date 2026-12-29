@@ -56,9 +56,10 @@ python -m fabzero inspect examples/roboesp_s3_v5/kicad --out out/v5_demo
 # Validate the community part catalog
 python -m fabzero validate-catalog
 
-# Browse supported parts & Wave-1 virtual chip build status
+# Browse supported parts, virtual chip build status & run power/BMS fault scenarios
 python -m fabzero list-parts
 python -m fabzero chips
+python -m fabzero sim
 
 # Optional editable CLI install
 pip install -e .
@@ -113,7 +114,7 @@ fabzero/
 - [x] **Phase 1 — MVP (`v0.1.0`):** KiCad S-expression importer, I2C strap resolver, safety linter, HTML dashboard, RoboESP-S3 v5 benchmark.
 - [x] **Phase 1.5 — Universal Polish (`v0.2.0`):** Full `Edge.Cuts` geometry, rule-driven catalog & safety checks, 1-hop pull-up/pull-down straps, voltage-domain & duplicate-refdes checks, dynamic Wokwi/Velxio exporters, interactive offline Canvas PCB studio, `pyproject.toml` & CI.
 - [x] **Phase 2 — Wave-1 Virtual Chip Pack (`v0.3.0`):** Portable C99 + `.chip.json` + `.chip.wasm` models for all 7 core ICs (`PCA9685`, `PCA9555`, `INA226`, `BME280`, `VL53L0X`, `PCF8563T`, `DRV8833`), C99 host unit-test suite (`chips/tests/test_chips.c`), `chips/Dockerfile`, `fabzero chips` CLI, and live chip readiness badges inside `report.html`.
-- [ ] **Phase 3:** Behavioral power/BMS co-simulator + live Three.js 3D PCB twin wired to simulation state.
+- [x] **Phase 3 — Behavioral Power/BMS + Live 3D PCB Twin (`v0.4.0`):** `fabzero/power_sim.py` + `fabzero sim` CLI (`IP2326` → `HY2120` 2S OV/UV/OC → `TPS54302`/`TPS54531`/`SY8089` + `DRV8833` stall), real base64-embedded `.chip.wasm` Hardware-in-the-Loop registers inside `report.html` (`INA226`, `BME280`, `VL53L0X`, `PCF8563`, `DRV8833`), live oscilloscope, fault presets, and a 100% offline 360° **3D PCB Twin** with exploded layers, OLED readout & live RGB status bar!
 - [ ] **Phase 4:** Dual QEMU sync (`ESP32-S3 ↔ Raspberry Pi` UART/shutdown bridge) + `docker compose up` one-command launch.
 
 ---

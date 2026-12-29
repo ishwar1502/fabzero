@@ -15,6 +15,7 @@ if str(ROOT) not in sys.path:
 from fabzero.catalog import validate_catalog
 from fabzero.exporter import build_html_report, build_velxio_board, build_wokwi_diagram
 from fabzero.importer import load_kicad_project
+from fabzero.power_sim import PowerInputs, run_default_scenarios, step_power_sim
 from fabzero.safety_lint import run_safety_lint
 
 CAT = ROOT / "catalog" / "parts.json"
@@ -212,6 +213,42 @@ class TestFabZero(unittest.TestCase):
             manifest = json.loads((cdir / f"{name}.chip.json").read_text(encoding="utf-8"))
             self.assertIn("pins", manifest)
             self.assertIn("AGPL", manifest.get("license", ""))
+
+    def test_power_sim_and_fault_injection(self) -> None:
+        # Nominal 2S pack
+        nom = step_power_sim(PowerInputs(cell1_v=3.85, cell2_v=3.85, motor_load_a=0.8, servo_load_a=0.5, pi_load_a=1.2))
+        self.assertEqual(nom.bms_state, "OK")
+        self.assertAlmostEqual(nom.v_bus, 7.70, places=2)
+        self.assertAlmostEqual(nom.v_5v_pi, 5.078, places=2)
+        self.assertAlmostEqual(nom.v_3v3, 3.315, places=2)
+        self.assertFalse(nom.drv_fault)
+
+        # UVLO trip below 2.90V/cell cuts VMOT & 3V3 without USB-C, keeps 3V3 with USB-C!
+        uv = step_power_sim(PowerInputs(cell1_v=2.75, cell2_v=3.50, motor_load_a=1.0))
+        self.assertEqual(uv.bms_state, "UVLO_CUT")
+        self.assertEqual(uv.v_bus, 0.0)
+        self.assertEqual(uv.i_total_a, 0.0)
+        self.assertEqual(uv.v_3v3, 0.0)
+        self.assertTrue(uv.bms_uv_latched)
+        # Hysteresis holds UVLO at 2.98V, clears at 3.10V
+        hold = step_power_sim(PowerInputs(cell1_v=2.98, cell2_v=3.50, bms_uv_latched=True))
+        self.assertEqual(hold.bms_state, "UVLO_CUT")
+        rec = step_power_sim(PowerInputs(cell1_v=3.10, cell2_v=3.50, bms_uv_latched=True))
+        self.assertEqual(rec.bms_state, "OK")
+
+        # UVLO with USB-C backup keeps +3V3 alive via diode-OR
+        usb_bak = step_power_sim(PowerInputs(usb_c_connected=True, cell1_v=2.75, cell2_v=3.50))
+        self.assertEqual(usb_bak.bms_state, "UVLO_CUT")
+        self.assertAlmostEqual(usb_bak.v_3v3, 3.30, places=2)
+        self.assertTrue(usb_bak.charging)
+
+        # DRV8833 motor stall (>3.5A) asserts fault
+        stall = step_power_sim(PowerInputs(cell1_v=3.85, cell2_v=3.85, motor_load_a=4.2))
+        self.assertTrue(stall.drv_fault)
+
+        # Default scenarios run cleanly
+        scenarios = run_default_scenarios()
+        self.assertEqual(len(scenarios), 6)
 
 
 if __name__ == "__main__":
