@@ -1,0 +1,5 @@
+{
+  "summary":  "RoboESP-S3 Ultimate v4.1 (Zero-Jumper Edition) hardware showcase: dual PCA9685 (0x40 @ 50Hz + 0x42 @ 1.5kHz), 9 unique I2C devices, 4 free native GPIOs (IO4-7), ZERO 0-ohm jumpers, 100% routed 6-layer PCB with 0 DRC violations, renders, BOM, and studio panel links.",
+  "updatedAt":  "2026-12-29T18:11:05.360377500Z",
+  "userFacing":  true
+}

@@ -1,0 +1,33 @@
+# Local conversation transcript (kept locally, not published)
+conversation_log/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Node / Web
+node_modules/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Environment / Secrets
+.env
+.env.*
+*.pem
+*.key

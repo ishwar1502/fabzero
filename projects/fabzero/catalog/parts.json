@@ -1,0 +1,199 @@
+{
+  "schema": "fabzero/catalog@0.1",
+  "description": "Extensible open-source part catalog mapping real KiCad parts/LCSC IDs to Velxio, WASM virtual chips, and behavioral power models.",
+  "parts": {
+    "ESP32-S3-WROOM-1-N16R8": {
+      "match_values": ["ESP32-S3-WROOM-1-N16R8", "ESP32-S3-WROOM-1"],
+      "lcsc": ["C2913202", "C2913204"],
+      "category": "mcu",
+      "sim_backend": "velxio_mcu",
+      "velxio_board": "esp32-s3",
+      "voltage_v": 3.3
+    },
+    "RPI_GPIO_2x20": {
+      "match_values": ["RPI_GPIO_2x20", "RASPBERRY_PI_40PIN"],
+      "lcsc": [],
+      "category": "sbc_dock",
+      "sim_backend": "velxio_linux",
+      "velxio_board": "raspberry-pi-3",
+      "voltage_v": 5.0
+    },
+    "PCA9685PW": {
+      "match_values": ["PCA9685PW", "PCA9685"],
+      "lcsc": ["C2678753"],
+      "category": "i2c_pwm",
+      "sim_backend": "wasm_chip",
+      "wasm_chip": "chips/pca9685/pca9685.chip.wasm",
+      "i2c_base_addr": "0x40",
+      "i2c_addr_bits": { "1": 1, "2": 2, "3": 4, "4": 8, "5": 16, "24": 32 },
+      "voltage_v": 3.3
+    },
+    "PCA9555PW": {
+      "match_values": ["PCA9555PW", "PCA9555"],
+      "lcsc": ["C128392"],
+      "category": "i2c_gpio",
+      "sim_backend": "wasm_chip",
+      "wasm_chip": "chips/pca9555/pca9555.chip.wasm",
+      "i2c_base_addr": "0x20",
+      "i2c_addr_bits": { "21": 1, "2": 2, "3": 4 },
+      "voltage_v": 3.3
+    },
+    "INA226": {
+      "match_values": ["INA226AIDGSR", "INA226"],
+      "lcsc": ["C49661"],
+      "category": "i2c_sensor",
+      "sim_backend": "wasm_chip",
+      "wasm_chip": "chips/ina226/ina226.chip.wasm",
+      "i2c_base_addr": "0x40",
+      "i2c_addr_bits": { "2": 1, "1": 4 },
+      "voltage_v": 3.3
+    },
+    "BME280": {
+      "match_values": ["BME280"],
+      "lcsc": ["C92489"],
+      "category": "i2c_sensor",
+      "sim_backend": "wasm_chip",
+      "wasm_chip": "chips/bme280/bme280.chip.wasm",
+      "i2c_base_addr": "0x76",
+      "i2c_addr_bits": { "5": 1 },
+      "voltage_v": 3.3
+    },
+    "VL53L0X": {
+      "match_values": ["VL53L0X"],
+      "lcsc": ["C91199"],
+      "category": "i2c_sensor",
+      "sim_backend": "wasm_chip",
+      "wasm_chip": "chips/vl53l0x/vl53l0x.chip.wasm",
+      "i2c_base_addr": "0x29",
+      "i2c_addr_bits": {},
+      "voltage_v": 3.3
+    },
+    "PCF8563T": {
+      "match_values": ["PCF8563T", "PCF8563"],
+      "lcsc": ["C7440"],
+      "category": "i2c_rtc",
+      "sim_backend": "wasm_chip",
+      "wasm_chip": "chips/pcf8563/pcf8563.chip.wasm",
+      "i2c_base_addr": "0x51",
+      "i2c_addr_bits": {},
+      "voltage_v": 3.3
+    },
+    "MPU-6050": {
+      "match_values": ["MPU-6050", "MPU6050"],
+      "lcsc": ["C24112"],
+      "category": "i2c_imu",
+      "sim_backend": "velxio_builtin",
+      "i2c_base_addr": "0x68",
+      "i2c_addr_bits": { "9": 1 },
+      "voltage_v": 3.3
+    },
+    "OLED_1.3_I2C": {
+      "match_values": ["OLED_1.3_I2C", "SSD1306", "SH1106"],
+      "lcsc": [],
+      "category": "display",
+      "sim_backend": "velxio_builtin",
+      "i2c_base_addr": "0x3C",
+      "i2c_addr_bits": {},
+      "voltage_v": 3.3
+    },
+    "DRV8833PWP": {
+      "match_values": ["DRV8833PWP", "DRV8833", "AT8833CT"],
+      "lcsc": ["C50506"],
+      "category": "motor_driver",
+      "sim_backend": "wasm_chip",
+      "wasm_chip": "chips/drv8833/drv8833.chip.wasm",
+      "voltage_v": 8.4
+    },
+    "WS2812B-2020-V6": {
+      "match_values": ["WS2812B-2020-V6", "WS2812B"],
+      "lcsc": ["C52917434", "C965555"],
+      "category": "led_rgb",
+      "sim_backend": "velxio_builtin",
+      "voltage_v": 5.0
+    },
+    "MICROSD_TF01A": {
+      "match_values": ["MICROSD_TF01A", "TF-01A"],
+      "lcsc": ["C91145"],
+      "category": "storage",
+      "sim_backend": "velxio_builtin",
+      "voltage_v": 3.3
+    },
+    "MAX98357A": {
+      "match_values": ["MAX98357AETE+T", "MAX98357A"],
+      "lcsc": ["C910544"],
+      "category": "audio",
+      "sim_backend": "wasm_chip",
+      "voltage_v": 5.0
+    },
+    "INMP441": {
+      "match_values": ["INMP441"],
+      "lcsc": ["C5121275"],
+      "category": "audio",
+      "sim_backend": "wasm_chip",
+      "voltage_v": 3.3
+    },
+    "SN65HVD230DR": {
+      "match_values": ["SN65HVD230DR", "SN65HVD230"],
+      "lcsc": ["C12084"],
+      "category": "comms",
+      "sim_backend": "wasm_chip",
+      "voltage_v": 3.3
+    },
+    "SX1262_LORA_DNP": {
+      "match_values": ["SX1262_LORA_DNP", "SX1262"],
+      "lcsc": [],
+      "category": "rf_dnp",
+      "sim_backend": "wasm_chip",
+      "voltage_v": 3.3
+    },
+    "TSOP38238": {
+      "match_values": ["TSOP38238"],
+      "lcsc": ["C110443"],
+      "category": "ir",
+      "sim_backend": "velxio_builtin",
+      "voltage_v": 3.3
+    },
+    "USBLC6-2SC6": {
+      "match_values": ["USBLC6-2SC6"],
+      "lcsc": ["C7519"],
+      "category": "esd",
+      "sim_backend": "power_behavioral",
+      "voltage_v": 5.0
+    },
+    "IP2326": {
+      "match_values": ["IP2326"],
+      "lcsc": ["C2832094"],
+      "category": "power_charger",
+      "sim_backend": "power_behavioral",
+      "voltage_v": 8.4
+    },
+    "HY2120-CB": {
+      "match_values": ["HY2120-CB", "HY2120"],
+      "lcsc": ["C116509"],
+      "category": "power_bms",
+      "sim_backend": "power_behavioral",
+      "voltage_v": 8.4
+    },
+    "TPS54302DDCR": {
+      "match_values": ["TPS54302DDCR", "TPS54302"],
+      "lcsc": ["C311983"],
+      "category": "power_buck",
+      "sim_backend": "power_behavioral",
+      "voltage_v": 5.08
+    },
+    "TPS54531DDAR": {
+      "match_values": ["TPS54531DDAR", "TPS54531"],
+      "lcsc": ["C50164"],
+      "category": "power_buck",
+      "sim_backend": "power_behavioral",
+      "voltage_v": 5.08
+    },
+    "SY8089A1AAC": {
+      "match_values": ["SY8089A1AAC", "SY8089"],
+      "lcsc": ["C479074"],
+      "category": "power_buck",
+      "sim_backend": "power_behavioral",
+      "voltage_v": 3.315
+    }
+  }
+}

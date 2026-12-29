@@ -1,0 +1,93 @@
+{
+  "board": {
+    "3dviewports": [],
+    "design_settings": {
+      "defaults": {
+        "board_outline_line_width": 0.15
+      }
+    }
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": [
+      "RoboESP-S3"
+    ]
+  },
+  "meta": {
+    "filename": "RoboESP-S3.kicad_pro",
+    "version": 1
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "name": "Default",
+        "track_width": 0.22,
+        "clearance": 0.2,
+        "via_diameter": 0.6,
+        "via_drill": 0.3
+      },
+      {
+        "name": "Power_VMOT",
+        "track_width": 1.2,
+        "clearance": 0.25,
+        "via_diameter": 0.8,
+        "via_drill": 0.4
+      },
+      {
+        "name": "Power_5V_3V3",
+        "track_width": 0.6,
+        "clearance": 0.2,
+        "via_diameter": 0.6,
+        "via_drill": 0.3
+      },
+      {
+        "name": "USB_Diff",
+        "track_width": 0.28,
+        "clearance": 0.2,
+        "via_diameter": 0.6,
+        "via_drill": 0.3
+      }
+    ],
+    "meta": {
+      "version": 3
+    }
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "sheets": [
+    [
+      "1f70804d-096e-5c7b-ab1b-8b70452b7fed",
+      ""
+    ],
+    [
+      "3350d7e5-d0ab-5153-8ceb-26e56bdc50ad",
+      "01_MCU_USB"
+    ],
+    [
+      "92c7815f-bfee-5339-a52c-f13e81a21e79",
+      "02_Battery_Charger_BMS"
+    ],
+    [
+      "2c18712b-040b-51bf-8f66-90f99d7f77ab",
+      "03_Power_Rails"
+    ],
+    [
+      "e551284b-9885-54cb-add0-9cf7ff3b8068",
+      "04_Motor_Drivers"
+    ],
+    [
+      "db087b46-d0cd-5a63-af4a-4daddb29c2cd",
+      "05_Sensors_IO"
+    ],
+    [
+      "c9ddcf19-f893-5623-9e2e-16b765e3c018",
+      "06_GPIO_PWM_Exp"
+    ],
+    [
+      "e277f8a4-0091-5b08-8750-83fbd92a0931",
+      "07_RGB_Matrix_8x8"
+    ]
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "PCA9685PW 16-Channel 12-Bit PWM Driver",
+  "author": "FabZero Contributors",
+  "license": "AGPL-3.0",
+  "target": "velxio-chips / wasm",
+  "pins": ["A0","A1","A2","A3","A4","A5","nOE","EXTCLK","SCL","SDA","VDD","VSS","LED0","LED1","LED2","LED3","LED4","LED5","LED6","LED7","LED8","LED9","LED10","LED11","LED12","LED13","LED14","LED15"],
+  "controls": [
+    { "id": "freq", "label": "PWM Frequency (Hz)", "type": "readonly" }
+  ]
+}

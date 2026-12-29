@@ -1,0 +1,78 @@
+Comment,Designator,Footprint,LCSC Part #,Qty,Populate,Group,Est_Unit_USD,Notes
+AO3400A,"Q1,Q2,Q3,Q4",Package_TO_SOT_SMD:SOT-23,C20917,4,Yes,2S BMS,0.020,BMS Discharge FET 1/2 (parallel)
+HY2120-CB,U3,Package_TO_SOT_SMD:SOT-23-6,C116509,1,Yes,2S BMS,0.250,"OV 4.28V, UV 2.90V, DOC 200mV, SC 1.0V (internal delays)."
+2.2uH_4.5A,L1,Inductor_SMD:L_6.3x6.3_H3,Generic (verify on JLCPCB),1,Yes,2S Charger,0.120,"Shielded boost inductor, Isat >= 4.5A, DCR < 40 mOhm (e.g., SWPA6045S2R2MT)."
+IP2326,U2,Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.5x2.5mm,C2832094,1,Yes,2S Charger,0.450,15W 2S boost charger w/ balancing. DM/DP LEFT NC so USB-C stays strictly 5V (never negotiates 7-9V QC!).
+SERVO_1,J10,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.030,"1=GND, 2=+5V_BUCK, 3=PWM0 (PCA9685 ch0)"
+SERVO_2,J11,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.030,"1=GND, 2=+5V_BUCK, 3=PWM1 (PCA9685 ch1)"
+SERVO_3,J12,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.030,"1=GND, 2=+5V_BUCK, 3=PWM2 (PCA9685 ch2)"
+SERVO_4,J13,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.030,"1=GND, 2=+5V_BUCK, 3=PWM3 (PCA9685 ch3)"
+ENC_LEFT,J14,Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.060,"1=+3V3, 2=ENC1_A(IO10), 3=ENC1_B(IO11), 4=GND"
+ENC_RIGHT,J15,Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.060,"1=+3V3, 2=ENC2_A(IO12), 3=ENC2_B(IO13), 4=GND"
+PWM_AUX_2x7,J17,Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.070,"1=+3V3, 2=GND, 3-14=PWM4..PWM15 (PCA9685 ch4-15)"
+IO_EXP_2x10,J18,Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.100,"1=+3V3, 2=GND, 3=EXP_INT, 4=+5V_BUCK, 5-12=P00..P07, 13-20=P10..P17"
+DEVKIT_GPIO_2x8,J19,Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.080,"Native ESP32-S3 header: +3V3,GND,IO3,IO21,IO39-42,ENC1A/B,ENC2A/B,TRIG,ECHO,nFLT,nSLP"
+UART0_DBG,J2,Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.040,"1=GND, 2=+3V3, 3=TX0(IO43), 4=RX0(IO44)"
+BAT_2S_JST_XH,J3,Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.080,"2S LiPo/18650 balance pack: 1=B-, 2=BM (3.7V midpoint), 3=B+ (7.4V)"
+MOTOR_1,J4,TerminalBlock:TerminalBlock_bornier-2_P5.08mm,Generic (verify on JLCPCB),1,Yes,Connectors,0.100,Motor 1 screw terminal
+MOTOR_2,J5,TerminalBlock:TerminalBlock_bornier-2_P5.08mm,Generic (verify on JLCPCB),1,Yes,Connectors,0.100,Motor 2 screw terminal
+QWIIC_I2C,J8,Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal,Generic (verify on JLCPCB),1,Yes,Connectors,0.070,"1=GND, 2=+3V3, 3=SDA(IO8), 4=SCL(IO9)"
+HC_SR04_5V,J9,Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,Generic (verify on JLCPCB),1,Yes,Connectors,0.040,"1=+5V, 2=TRIG(IO2), 3=ECHO_5V(divider->3.0V IO14), 4=GND"
+MOTOR_3,J6,TerminalBlock:TerminalBlock_bornier-2_P5.08mm,Generic (verify on JLCPCB),1,Yes,Connectors (4WD Optional),0.100,Motor 3 screw terminal
+MOTOR_4,J7,TerminalBlock:TerminalBlock_bornier-2_P5.08mm,Generic (verify on JLCPCB),1,Yes,Connectors (4WD Optional),0.100,Motor 4 screw terminal
+"PCA9685PW,118",U10,Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm,C2678753,1,Yes,GPIO & PWM Expansion,0.350,I2C addr 0x40 (A0-A5=GND). 16-ch 12-bit PWM/Servo driver; frees IO39-42.
+"PCA9555PW,118",U11,Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm,C128392,1,Yes,GPIO & PWM Expansion,0.280,I2C addr 0x20 (A0-A2=GND). +16 5V-tolerant digital GPIOs w/ open-drain INT.
+SN74AHCT1G125DBVR,U12,Package_TO_SOT_SMD:SOT-23-5,C7484,1,Yes,LED Matrix (Back),0.080,3.3V->5V buffer for WS2812B-2020-V6 matrix DIN (VIH=0.55x5.08=2.79V). Powered from +5V_BUCK.
+ESP32-S3-WROOM-1-N8R2,U1,RF_Module:ESP32-S3-WROOM-1,C2913204,1,Yes,MCU & Radio,4.200,Footprint-compatible with N16R8 (C2913202); keep IO35-37 NC for R8 Octal PSRAM.
+DRV8833PWP,"U6,U7",Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm,C50506,2,Yes,Motor Drivers,1.800,"Motors 1 & 2 (2.7-10.8V, 1.5A RMS / 2A peak). Alt: AT8833CT (verify rating for 2S!)."
+220uF_16V_SMD,"C31,C35",Capacitor_SMD:CP_Elec_6.3x5.4,Generic (verify on JLCPCB),2,Yes,Motor Passives,0.040,U6 VMOT low-profile SMD polymer/elec bulk cap
+10nF_25V,"C33,C37",Capacitor_SMD:C_0603_1608Metric,Generic (verify on JLCPCB),2,Yes,Motor Passives,0.010,U6 charge-pump cap
+2.2uF_10V,"C34,C38",Capacitor_SMD:C_0603_1608Metric,Generic (verify on JLCPCB),2,Yes,Motor Passives,0.010,U6 internal reg bypass
+0R1_1%_1206,"R30,R31,R32,R33",Resistor_SMD:R_1206_3216Metric,Generic (verify on JLCPCB),4,Yes,Motor Passives,0.010,M1 current limit 2.0A (0.2V/0.1R)
+22uF_10V,"C1,C20,C21,C28,C29",Capacitor_SMD:C_0805_2012Metric,Generic (verify on JLCPCB),5,Yes,Passives (0603/0805),0.005,ESP32 3V3 bulk cap
+22uF_16V,"C10,C11",Capacitor_SMD:C_0805_2012Metric,Generic (verify on JLCPCB),2,Yes,Passives (0603/0805),0.005,IP2326 VSYS ceramic 1
+10uF_25V,"C15,C16",Capacitor_SMD:C_0805_2012Metric,Generic (verify on JLCPCB),2,Yes,Passives (0603/0805),0.005,TPS54302 VIN cap 1
+75pF_C0G,C19,Capacitor_SMD:C_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Passives (0603/0805),0.005,TPS54302 feed-forward cap
+100nF_25V,"C2,C4,C5,C8,C9,C13,C14,C17,C18,C22,C24,C26,C30,C32,C36,C39,C40,C41,C57,C54,C56,C52,C44,C45,C46,C47,C48,C49,C50,C51",Capacitor_SMD:C_0603_1608Metric,Generic (verify on JLCPCB),30,Yes,Passives (0603/0805),0.005,ESP32 3V3 decoupling
+10uF_10V,"C23,C25,C58,C55",Capacitor_SMD:C_0805_2012Metric,Generic (verify on JLCPCB),4,Yes,Passives (0603/0805),0.005,V_LOGIC_5V bulk
+22pF_C0G,C27,Capacitor_SMD:C_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Passives (0603/0805),0.005,SY8089 feed-forward cap
+1uF_16V,C3,Capacitor_SMD:C_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Passives (0603/0805),0.005,EN RC delay cap
+10uF_16V,"C6,C7,C12",Capacitor_SMD:C_0805_2012Metric,Generic (verify on JLCPCB),3,Yes,Passives (0603/0805),0.005,VBUS bulk cap
+10k_1%,"R1,R14,R38,R28,R29,R36,R43,R44,R45,R46,R40,R42",Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),12,Yes,Passives (0603/0805),0.005,EN pull-up
+51k_1%,R11,Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Passives (0603/0805),0.005,Disables NTC fault (swap w/ 82k + 100k B4100 NTC if desired)
+1k_1%,"R12,R27,R41",Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),3,Yes,Passives (0603/0805),0.005,Charge LED current limit
+100R_1%,"R15,R16",Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),2,Yes,Passives (0603/0805),0.005,2S cell balance resistor (Rcb >= 100R)
+2k_1%,R19,Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Passives (0603/0805),0.005,HY2120 CS sense R3
+22R_1%,"R2,R3",Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),2,Yes,Passives (0603/0805),0.005,USB D- series damping
+510k_1%,R21,Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Passives (0603/0805),0.005,TPS54302 UVLO top (6.74V start)
+105k_1%,R22,Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Passives (0603/0805),0.005,TPS54302 UVLO bot (5.83V stop)
+13.3k_1%,R24,Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Passives (0603/0805),0.005,TPS54302 FB bot -> 5.077V
+22.1k_1%,R26,Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Passives (0603/0805),0.005,SY8089 FB bot -> 3.315V
+100k_1%,"R4,R13,R20,R23,R25",Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),5,Yes,Passives (0603/0805),0.005,VBAT divider top (ratio 0.248)
+33k_1%,R5,Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Passives (0603/0805),0.005,VBAT divider bottom (2.08V @ 8.4V)
+330R_1%,"R6,R17,R18,R39",Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),4,Yes,Passives (0603/0805),0.005,WS2812B data protection
+5.1k_1%,"R9,R10",Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),2,Yes,Passives (0603/0805),0.005,USB-C CC1 pull-down (5V)
+SS34,"D1,D2",Diode_SMD:D_SMA,C8678,2,Yes,Power Regulation,0.030,Diode-OR USB VBUS -> V_LOGIC_5V (safe flashing w/o battery)
+10uH_4A,L2,Inductor_SMD:L_6.3x6.3_H3,Generic (verify on JLCPCB),1,Yes,Power Regulation,0.140,"Shielded buck inductor, Isat >= 4A (TPS54302)."
+2.2uH_2.5A,L3,Inductor_SMD:L_4x4,Generic (verify on JLCPCB),1,Yes,Power Regulation,0.080,"Shielded buck inductor, Isat >= 2.5A (SY8089)."
+TPS54302DDCR,U4,Package_TO_SOT_SMD:SOT-23-6,C311983,1,Yes,Power Regulation,0.250,4.5-28V -> 5.08V 3A sync buck (400kHz). EN UVLO = 6.74V on / 5.83V off (TI EVM).
+SY8089A1AAC,U5,Package_TO_SOT_SMD:SOT-23-5,C479074,1,Yes,Power Regulation,0.100,2.5-5.5V -> 3.315V 2A sync buck (1.5MHz). Keep VIN <= 5.5V!
+EXT_PWR_SW,JP2,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Generic (verify on JLCPCB),1,DNP,Power Switch,0.000,Optional chassis power switch in parallel w/ SW3.
+AO4407A,Q6,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,C16072,1,Yes,Power Switch,0.120,High-side 30V 12A P-MOSFET load switch; feeds VMOT safely w/o heating slide switch.
+ON_OFF_SW,SW3,Button_Switch_SMD:SW_SPDT_CK_JS102011SAQN,Generic (verify on JLCPCB),1,Yes,Power Switch,0.080,Tiny SMD slide switch controlling Q6 gate (only 84uA). OFF = safe USB charging.
+2.2nF_50V,C42,Capacitor_SMD:C_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Sensor Passives,0.005,MPU-6050 charge pump
+220uF_10V_SMD,"C43,C53",Capacitor_SMD:CP_Elec_6.3x5.4,Generic (verify on JLCPCB),2,Yes,Sensor Passives,0.040,Servo rail low-profile SMD bulk cap
+4.7k_1%,"R34,R35",Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),2,Yes,Sensor Passives,0.005,I2C SDA pull-up
+15k_1%,R37,Resistor_SMD:R_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,Sensor Passives,0.005,HC-SR04 ECHO divider bottom
+MPU-6050,U8,Sensor_Motion:InvenSense_QFN-24_4x4mm_P0.5mm,C24112,1,Yes,Sensors (Optional),1.100,"I2C addr 0x68 (AD0=GND). Keep EPAD unsoldered per InvenSense datasheet; RESV 19,21,22 NC."
+MICROSD_TF01A,J20,Connector_Card:microSD_HC_Hirose_DM3AT-SF-PEJM5,C91145,1,Yes,Storage (microSD),0.250,"Back-side push-push microSD slot (card exits left edge below USB-C). SPI: CS=IO39, MOSI=IO40, SCK=IO41, MISO=IO42."
+TP_BATSTAT,TP1,TestPoint:TestPoint_Pad_D1.0mm,Generic (verify on JLCPCB),1,Yes,Test Points,0.000,IP2326 BAT_STAT pin
+TP_IMU_INT,TP2,TestPoint:TestPoint_Pad_D1.0mm,Generic (verify on JLCPCB),1,Yes,Test Points,0.000,MPU-6050 interrupt pad
+WS2812B-2020-V6,"D3,LD1,LD2,LD3,LD4,LD5,LD6,LD7,LD8,LD9,LD10,LD11,LD12,LD13,LD14,LD15,LD16,LD17,LD18,LD19,LD20,LD21,LD22,LD23,LD24,LD25,LD26,LD27,LD28,LD29,LD30,LD31,LD32,LD33,LD34,LD35,LD36,LD37,LD38,LD39,LD40,LD41,LD42,LD43,LD44,LD45,LD46,LD47,LD48,LD49,LD50,LD51,LD52,LD53,LD54,LD55,LD56,LD57,LD58,LD59,LD60,LD61,LD62,LD63,LD64,LD65,LD66,LD67,LD68,LD69,LD70,LD71,LD72,LD73,LD74,LD75,LD76,LD77,LD78,LD79,LD80,LD81,LD82,LD83,LD84,LD85,LD86,LD87,LD88,LD89,LD90,LD91,LD92,LD93,LD94,LD95,LD96",LED_SMD:LED_WS2812B-2020_PLCC4_2.0x2.0mm,C52917434,97,Yes,UI,0.053,"Status RGB pixel (1=DO, 2=GND, 3=DI, 4=VDD); runs on V_LOGIC_5V for USB-only debug."
+PWR_LED_EN,JP1,Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm,Generic (verify on JLCPCB),1,Yes,UI,0.000,Bridge closed by default; cut to disable LED2.
+CHG_LED_Amber,LED1,LED_SMD:LED_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,UI,0.010,VERIFY polarity on IP2326 v1.0 PDF Fig.1 (open-drain sink from VBUS vs push-pull to GND) before fab.
+PWR_LED_Green,LED2,LED_SMD:LED_0603_1608Metric,Generic (verify on JLCPCB),1,Yes,UI,0.010,3.3V power indicator (cut JP1 for sleep current tests).
+RST_BTN,SW1,Button_Switch_SMD:SW_SPST_TL3342,Generic (verify on JLCPCB),1,Yes,UI,0.040,Tactile reset switch
+BOOT_BTN,SW2,Button_Switch_SMD:SW_SPST_TL3342,Generic (verify on JLCPCB),1,Yes,UI,0.040,Boot / user button (GPIO0)
+TYPE-C-31-M-12,J1,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,1,Yes,USB-C,0.140,16-pin USB 2.0 receptacle with 5.1k CC pull-downs (5V only).
+USBLC6-2SC6,U9,Package_TO_SOT_SMD:SOT-23-6,C7519,1,Yes,USB-C,0.060,USB 2.0 ESD protection array placed directly behind J1.

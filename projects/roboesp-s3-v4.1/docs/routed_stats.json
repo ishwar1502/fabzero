@@ -1,0 +1,29 @@
+{
+  "revision": "4.1",
+  "layers": 6,
+  "stackup": [
+    "F.Cu (MCU, Power, Motors, Mode Jumpers)",
+    "In1.Cu (Solid GND Plane #1)",
+    "In2.Cu (Hidden Signal Plane #1)",
+    "In3.Cu (Hidden Power & Overflow #2)",
+    "In4.Cu (Solid GND Plane #2)",
+    "B.Cu (OLED, Sensors, Audio, CAN, IR, LoRa DNP, microSD, 8-LED Bar)"
+  ],
+  "bcu_oled_bay_segments": 0,
+  "total_mst_pairs": 381,
+  "routed_pairs": 381,
+  "failed_pairs": 0,
+  "failed_list": [],
+  "route_pct": 100.0,
+  "segments_total": 2118,
+  "segments_fcu": 903,
+  "segments_in2cu": 431,
+  "segments_in3cu": 425,
+  "segments_bcu": 359,
+  "vias_total": 633,
+  "matrix_v5_vias": 8,
+  "gnd_stitch_and_thermal_vias": 128,
+  "same_layer_crossings": 0,
+  "antenna_keepout_violations": 0,
+  "elapsed_s": 32.8
+}
