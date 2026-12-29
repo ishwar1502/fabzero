@@ -36,6 +36,9 @@ jobs:
       - name: Run behavioral power & BMS fault-injection scenarios
         run: python -m fabzero sim
 
+      - name: Run dual-brain UART & safe-shutdown demo
+        run: python -m fabzero dual-brain
+
   chips-c99:
     runs-on: ubuntu-latest
     steps:

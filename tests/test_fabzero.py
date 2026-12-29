@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -13,10 +15,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from fabzero.catalog import validate_catalog
+from fabzero.dual_brain import DualBrainState, run_dual_brain_demo
 from fabzero.exporter import build_html_report, build_velxio_board, build_wokwi_diagram
 from fabzero.importer import load_kicad_project
 from fabzero.power_sim import PowerInputs, run_default_scenarios, step_power_sim
 from fabzero.safety_lint import run_safety_lint
+from fabzero.server import create_server
 
 CAT = ROOT / "catalog" / "parts.json"
 V5_KICAD = ROOT / "examples" / "roboesp_s3_v5" / "kicad"
@@ -249,6 +253,71 @@ class TestFabZero(unittest.TestCase):
         # Default scenarios run cleanly
         scenarios = run_default_scenarios()
         self.assertEqual(len(scenarios), 6)
+
+    def test_dual_brain_safe_and_unsafe_shutdown(self) -> None:
+        # Clean scripted lifecycle has zero unsafe power cuts
+        demo = run_dual_brain_demo()
+        self.assertEqual(demo["pi_state"], "OFF")
+        self.assertEqual(demo["unsafe_cuts"], 0)
+        self.assertGreaterEqual(demo["rx_frames"], 3)
+
+        # Hard cutting +5V_PI while RUNNING increments unsafe_cuts
+        db = DualBrainState()
+        db.power_on(5.08)
+        for _ in range(3):
+            db.tick(1.0)
+        self.assertEqual(db.pi_state, "RUNNING")
+        self.assertTrue(db.pi_alive_pin)
+        reply = db.send_json({"cmd": "ping"})
+        self.assertEqual(reply["ack"], "pong")
+        db.power_off(0.0)
+        self.assertEqual(db.unsafe_cuts, 1)
+        self.assertFalse(db.pi_alive_pin)
+
+    def test_server_api_end_to_end(self) -> None:
+        srv, _ = create_server(host="127.0.0.1", port=0, catalog_path=CAT, demo_kicad_dir=V5_KICAD)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            base = f"http://127.0.0.1:{port}"
+            health = json.loads(urllib.request.urlopen(f"{base}/api/health", timeout=5).read())
+            self.assertEqual(health["status"], "ok")
+            self.assertEqual(health["chips_wasm"], 7)
+
+            chips = json.loads(urllib.request.urlopen(f"{base}/api/chips", timeout=5).read())
+            self.assertEqual(len(chips["chips"]), 7)
+
+            sim = json.loads(urllib.request.urlopen(f"{base}/api/sim", timeout=5).read())
+            self.assertEqual(len(sim["scenarios"]), 6)
+
+            # Dual-brain REST cycle
+            def post(path: str, data: dict) -> dict:
+                req = urllib.request.Request(
+                    f"{base}{path}",
+                    data=json.dumps(data).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                return json.loads(urllib.request.urlopen(req, timeout=10).read())
+
+            st = post("/api/dual-brain", {"action": "boot"})["state"]
+            self.assertEqual(st["pi_state"], "RUNNING")
+            self.assertTrue(st["pi_alive_pin"])
+            st = post("/api/dual-brain", {"action": "shutdown"})["state"]
+            self.assertEqual(st["pi_state"], "HALTED")
+
+            # Upload real synthetic .kicad_pcb -> retrieve generated report HTML
+            up = post("/api/inspect", {"files": [{"name": "UploadTest.kicad_pcb", "content": MINIMAL_SYNTHETIC_PCB}]})
+            self.assertEqual(up["project"], "UploadTest")
+            self.assertEqual(up["summary"]["fail"], 2)
+            rep_html = urllib.request.urlopen(f"{base}{up['report_url']}", timeout=5).read().decode("utf-8")
+            self.assertIn("FabZero Pre-Fabrication", rep_html)
+            self.assertIn("UploadTest", rep_html)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join(timeout=2)
 
 
 if __name__ == "__main__":

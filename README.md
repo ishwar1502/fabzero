@@ -28,7 +28,7 @@ flowchart LR
 
 ---
 
-## Key Features (v0.2.0)
+## Key Features (v1.0.0)
 
 - **Pure Python 3.10+ stdlib** — zero runtime dependencies, zero KiCad installation needed, iterative S-expression parser handles large multi-layer routed PCBs safely.
 - **Full PCB Geometry Extraction** — parses `Edge.Cuts` (`gr_rect`, `gr_line`, `gr_arc`, `gr_poly`), copper layers, keepout zones, component metadata (`LCSC`, `MPN`, `DNP` from schematics and footprints), pad dimensions/drills, copper tracks, and vias.
@@ -56,10 +56,15 @@ python -m fabzero inspect examples/roboesp_s3_v5/kicad --out out/v5_demo
 # Validate the community part catalog
 python -m fabzero validate-catalog
 
-# Browse supported parts, virtual chip build status & run power/BMS fault scenarios
+# Browse supported parts, chip status, power/BMS sim, dual-brain demo & local web studio
 python -m fabzero list-parts
 python -m fabzero chips
 python -m fabzero sim
+python -m fabzero dual-brain
+python -m fabzero serve --port 8765   # http://127.0.0.1:8765
+
+# Or run via Docker Compose
+docker compose up --build
 
 # Optional editable CLI install
 pip install -e .
@@ -115,7 +120,7 @@ fabzero/
 - [x] **Phase 1.5 — Universal Polish (`v0.2.0`):** Full `Edge.Cuts` geometry, rule-driven catalog & safety checks, 1-hop pull-up/pull-down straps, voltage-domain & duplicate-refdes checks, dynamic Wokwi/Velxio exporters, interactive offline Canvas PCB studio, `pyproject.toml` & CI.
 - [x] **Phase 2 — Wave-1 Virtual Chip Pack (`v0.3.0`):** Portable C99 + `.chip.json` + `.chip.wasm` models for all 7 core ICs (`PCA9685`, `PCA9555`, `INA226`, `BME280`, `VL53L0X`, `PCF8563T`, `DRV8833`), C99 host unit-test suite (`chips/tests/test_chips.c`), `chips/Dockerfile`, `fabzero chips` CLI, and live chip readiness badges inside `report.html`.
 - [x] **Phase 3 — Behavioral Power/BMS + Live 3D PCB Twin (`v0.4.0`):** `fabzero/power_sim.py` + `fabzero sim` CLI (`IP2326` → `HY2120` 2S OV/UV/OC → `TPS54302`/`TPS54531`/`SY8089` + `DRV8833` stall), real base64-embedded `.chip.wasm` Hardware-in-the-Loop registers inside `report.html` (`INA226`, `BME280`, `VL53L0X`, `PCF8563`, `DRV8833`), live oscilloscope, fault presets, and a 100% offline 360° **3D PCB Twin** with exploded layers, OLED readout & live RGB status bar!
-- [ ] **Phase 4:** Dual QEMU sync (`ESP32-S3 ↔ Raspberry Pi` UART/shutdown bridge) + `docker compose up` one-command launch.
+- [x] **Phase 4 — Dual-Brain Orchestrator + Web Studio & Docker (`v1.0.0`):** `fabzero/dual_brain.py` (`ESP32-S3 ↔ Raspberry Pi` `921,600` baud JSON UART, `PI_ALIVE`/`PI_SHUTDOWN`, unsafe hard-cut detector), zero-dependency drag-and-drop web app (`fabzero serve`), root `Dockerfile`, and `docker-compose.yml` with optional upstream Velxio profile!
 
 ---
 

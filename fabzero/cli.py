@@ -8,10 +8,12 @@ from pathlib import Path
 
 from . import __version__
 from .catalog import default_catalog_path, load_catalog, validate_catalog
+from .dual_brain import run_dual_brain_demo
 from .exporter import build_html_report, build_velxio_board, build_wokwi_diagram
 from .importer import load_kicad_project
 from .power_sim import run_default_scenarios
 from .safety_lint import run_safety_lint
+from .server import serve_forever
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:
@@ -66,6 +68,25 @@ def _cmd_validate_catalog(args: argparse.Namespace) -> int:
     for err in errors:
         print(f"  - {err}")
     return 1
+
+
+def _cmd_dual_brain(args: argparse.Namespace) -> int:
+    res = run_dual_brain_demo()
+    print(f"=== FabZero v{__version__} Dual-Brain Orchestrator Demo (921,600 baud) ===")
+    for entry in res["uart_log"]:
+        print(f"  {entry['t']} [{entry['dir']:6s}] {entry['msg']}")
+    print(
+        f"Summary   : state={res['pi_state']} | tx={res['tx_frames']} | rx={res['rx_frames']} | "
+        f"unsafe_cuts={res['unsafe_cuts']}"
+    )
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
+    return 0
+
+
+def _cmd_serve(args: argparse.Namespace) -> int:
+    return serve_forever(host=args.host, port=args.port, catalog_path=args.catalog)
 
 
 def _cmd_sim(args: argparse.Namespace) -> int:
@@ -152,6 +173,14 @@ def main() -> int:
     sim = sub.add_parser("sim", help="Run behavioral power & BMS fault-injection scenarios.")
     sim.add_argument("--out", type=Path, default=None, help="Optional JSON output path")
 
+    db = sub.add_parser("dual-brain", help="Run ESP32-S3 <-> Raspberry Pi UART & safe-shutdown demo.")
+    db.add_argument("--out", type=Path, default=None, help="Optional JSON output path")
+
+    srv = sub.add_parser("serve", help="Start the local drag-and-drop FabZero Studio web server.")
+    srv.add_argument("--host", type=str, default="127.0.0.1", help="Bind host (default 127.0.0.1)")
+    srv.add_argument("--port", type=int, default=8765, help="Bind port (default 8765)")
+    srv.add_argument("--catalog", type=Path, default=default_catalog_path(), help="Path to FabZero part catalog JSON")
+
     args = ap.parse_args()
     if args.cmd == "inspect":
         return _cmd_inspect(args)
@@ -163,6 +192,10 @@ def main() -> int:
         return _cmd_list_chips(args)
     if args.cmd == "sim":
         return _cmd_sim(args)
+    if args.cmd == "dual-brain":
+        return _cmd_dual_brain(args)
+    if args.cmd == "serve":
+        return _cmd_serve(args)
     return 0
 
 

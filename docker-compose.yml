@@ -1,0 +1,21 @@
+services:
+  fabzero:
+    build: .
+    container_name: fabzero-studio
+    ports:
+      - "8765:8765"
+    restart: unless-stopped
+
+  # Optional: pair alongside upstream Velxio (AGPL-3.0) for full QEMU ESP32-S3 + Raspberry Pi Linux emulation:
+  #   git clone https://github.com/davidmonterocrespo24/velxio.git upstream/velxio
+  #   docker compose --profile velxio up --build
+  velxio:
+    profiles: ["velxio"]
+    image: node:20-slim
+    working_dir: /velxio
+    volumes:
+      - ./upstream/velxio:/velxio
+      - ./out:/fabzero_out:ro
+    ports:
+      - "5173:5173"
+    command: sh -c "echo 'Mount davidmonterocrespo24/velxio at ./upstream/velxio to launch full QEMU stack.'"
