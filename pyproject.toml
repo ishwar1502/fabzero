@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fabzero"
-version = "2.2.0"
+version = "2.3.0"
 description = "Universal KiCad-to-Velxio Simulator Bridge, Pre-Fabrication Safety Linter & Circuits Workbench"
 readme = "README.md"
 license = { text = "AGPL-3.0-only" }

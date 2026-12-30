@@ -19,6 +19,8 @@ import json
 from pathlib import Path
 from typing import Dict
 
+from .multiboard_lib import MULTIBOARD_CSS, MULTIBOARD_JS
+
 ALL_WASM_CHIPS = ("pca9685", "pca9555", "ina226", "bme280", "vl53l0x", "pcf8563", "drv8833")
 
 
@@ -41,6 +43,8 @@ def build_workbench_html(version: str, chips_root: Path | None = None, board_nam
         .replace("__VER__", version)
         .replace("__BOARD__", board_name)
         .replace("__WASM_JSON__", wasm_json)
+        .replace("__MB_CSS__", MULTIBOARD_CSS)
+        .replace("__MB_JS__", MULTIBOARD_JS)
     )
 
 
@@ -157,9 +161,9 @@ _WORKBENCH_TEMPLATE = r"""<!DOCTYPE html>
   }
   .zoom-val{font-family:var(--mono);font-size:11px;min-width:40px;text-align:center;color:var(--ink2);font-weight:600}
 
-  /* Bottom-center Simulation HUD (clean pill at bottom-center, never covers PCB label!) */
+  /* Top-center Simulation HUD (never collides with bottom starter/zoom or OLED PiP!) */
   .sim-toast{
-    position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:35;
+    position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:35;
     background:rgba(15,23,42,.92);color:#f8fafc;border-radius:999px;padding:6px 14px;
     font-family:var(--mono);font-size:11px;display:none;align-items:center;gap:10px;
     box-shadow:0 8px 24px rgba(15,23,42,.22);white-space:nowrap;
@@ -323,6 +327,7 @@ _WORKBENCH_TEMPLATE = r"""<!DOCTYPE html>
   .nav-seg a:hover{color:var(--ink);background:rgba(255,255,255,.7)}
   .nav-seg a.active{background:#fff;color:#0369a1;box-shadow:0 1px 2px rgba(15,23,42,.09)}
   .tc-foot{padding:4px 10px;background:#f1f5f9;border-top:1px solid var(--border);font-family:var(--mono);font-size:9.5px;color:var(--ink3);display:flex;justify-content:space-between}
+__MB_CSS__
 </style>
 </head>
 <body>
@@ -356,6 +361,7 @@ _WORKBENCH_TEMPLATE = r"""<!DOCTYPE html>
           <svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
           <span id="flipLbl">Back</span>
         </button>
+        <button class="ibtn outline" id="btnTogglePcb" title="Show or hide RoboESP-S3 main PCB">PCB</button>
       </div>
     </div>
 
@@ -409,6 +415,7 @@ _WORKBENCH_TEMPLATE = r"""<!DOCTYPE html>
         <div class="float-pill">
           <select id="starterSel" title="Load pre-built circuit">
             <option value="rover">Starter: 4WD Rover + Breadboard</option>
+            <option value="cluster">Starter: Multi-Board (2× Pi Zero + 2× Arduino + NodeMCU)</option>
             <option value="led_btn">Starter: Servo + Potentiometer + LED</option>
             <option value="blank">Starter: Blank PCB + Breadboard</option>
           </select>
@@ -424,26 +431,34 @@ _WORKBENCH_TEMPLATE = r"""<!DOCTYPE html>
 
     <!-- Slide-out Code & Serial Drawer -->
     <aside class="code-drawer" id="codeDrawer">
-      <div class="code-hd">
+      <div class="code-bar">
+        <select id="boardSel" title="Select which board's code to edit"></select>
+        <label class="auto-lbl" title="Automatically re-upload & restart this board when you edit code"><input type="checkbox" id="autoUpload" checked>Auto</label>
+        <span class="up-pill ok" id="uploadBadge">Synced</span>
+        <button class="ibtn outline" style="height:26px;font-size:10.5px;padding:0 7px" id="btnUploadNow" title="Upload & restart selected board now">Upload</button>
+        <button class="ibtn outline" style="height:26px;font-size:10.5px;padding:0 6px" id="btnDlCode" title="Download main.py / sketch.ino">↓</button>
+        <button class="ibtn" style="height:26px;min-width:26px;padding:0;font-size:14px" id="btnCloseCode">×</button>
+      </div>
+      <div class="code-hd" id="pcbSketchRow">
         <select id="sketchSel">
           <option value="rover">4WD Rover Obstacle Avoidance</option>
           <option value="servo_pot">Servo + Potentiometer + LED</option>
           <option value="bringup">Full Bring-Up (scanI2C + OLED)</option>
         </select>
-        <button class="ibtn outline" style="height:28px;font-size:11px" id="btnCloseCode">×</button>
       </div>
       <textarea id="codeEditor" spellcheck="false"></textarea>
       <div class="ser-hd">
-        <span>Serial Monitor · 115,200 baud</span>
+        <span>Multi-Board Serial &amp; Terminal · 115,200 baud</span>
         <button class="ibtn" style="height:20px;font-size:10px;padding:0 6px" id="btnClearSer">Clear</button>
       </div>
       <div id="serialOut"></div>
       <div class="ser-in">
-        <input id="serTx" placeholder="Type command (help, status, scan, beep)">
+        <input id="serTx" placeholder="Type command (help, boards, status, scan, send <msg>)">
         <button class="ibtn outline" style="height:28px;font-size:11px" id="btnSerTx">Send</button>
       </div>
+      <div class="honest-note">Browser mode runs live Python GPIO/UART &amp; Arduino sketches with instant hot-upload across unlimited boards. Full Raspberry Pi Linux OS needs real Pi SSH or velxio.dev; real ESP32-S3 QEMU uses <strong>.vlx</strong> &rarr; <code>localhost:3080</code>.</div>
       <div class="tc-foot">
-        <span id="tcRun">Runtime: 7 WASM Chips (Instant)</span>
+        <span id="tcRun">Runtime: 7 WASM + Multi-Board</span>
         <span id="tcHost">Host: checking…</span>
       </div>
     </aside>
@@ -453,12 +468,13 @@ _WORKBENCH_TEMPLATE = r"""<!DOCTYPE html>
       <div class="panel-top">
         <select id="catFilter">
           <option value="ALL">Components: All</option>
+          <option value="boards">Boards &amp; MCUs</option>
           <option value="actuators">Motors &amp; Sound</option>
-          <option value="leds">LEDs &amp; Strips</option>
-          <option value="inputs">Buttons &amp; Inputs</option>
+          <option value="leds">LEDs &amp; Displays</option>
+          <option value="inputs">Sensors &amp; Inputs</option>
           <option value="passive">Passives &amp; Board</option>
         </select>
-        <input id="partSearch" placeholder="Search components…">
+        <input id="partSearch" placeholder="Search Pi, Arduino, NodeMCU, sensor…">
       </div>
       <div class="pal-grid" id="palGrid"></div>
       <div class="env-strip">
@@ -660,9 +676,40 @@ _WORKBENCH_TEMPLATE = r"""<!DOCTYPE html>
   // Exact back RGB pad positions measured from bottom_albedo.png (y ≈ 53.5%)
   const BACK_RGB_XS = [41.5, 45.4, 49.4, 53.4, 57.4, 61.4, 65.4, 69.4];
 
-  // Component Catalog for Right Visual Palette
+__MB_JS__
+
+  // Component Catalog for Right Visual Palette (Boards & MCUs first!)
   const PART_DEFS = [
-    { type: "motor", cat: "actuators", name: "DC Motor", sub: "TT Geared", w: 118, h: 62,
+    // ── Boards & Microcontrollers (unlimited instances — wire any board to any board!) ──
+    { type: "pi_zero", cat: "boards", isBoard: true, lang: "python", file: "main.py", name: "Pi Zero 2 W", sub: "SBC · Python",
+      keys: "raspberry pi zero rpi sbc linux python microcontroller wifi 40pin", w: 248, h: 114, pins: BOARD_PINS.pi_zero,
+      preview: () => piZeroSvg("prev") },
+    { type: "rpi4", cat: "boards", isBoard: true, lang: "python", file: "main.py", name: "Raspberry Pi 4B", sub: "SBC · Python",
+      keys: "raspberry pi 4 rpi4 rpi5 sbc linux python computer 40pin", w: 268, h: 176, pins: BOARD_PINS.rpi4,
+      preview: () => rpi4Svg("prev") },
+    { type: "pi_pico", cat: "boards", isBoard: true, lang: "python", file: "main.py", name: "Pi Pico", sub: "RP2040 · Py",
+      keys: "raspberry pi pico rp2040 microcontroller micropython", w: 78, h: 172, pins: BOARD_PINS.pi_pico,
+      preview: () => piPicoSvg("prev") },
+    { type: "uno", cat: "boards", isBoard: true, lang: "arduino", file: "sketch.ino", name: "Arduino Uno", sub: "ATmega328P",
+      keys: "arduino uno avr atmega microcontroller board", w: 274, h: 202, tag: "wokwi-arduino-uno", pins: BOARD_PINS.uno,
+      preview: () => `<wokwi-arduino-uno style="pointer-events:none;transform:scale(.24)"></wokwi-arduino-uno>` },
+    { type: "nano", cat: "boards", isBoard: true, lang: "arduino", file: "sketch.ino", name: "Arduino Nano", sub: "ATmega328P",
+      keys: "arduino nano avr atmega microcontroller board", w: 170, h: 67, tag: "wokwi-arduino-nano", pins: BOARD_PINS.nano,
+      preview: () => `<wokwi-arduino-nano style="pointer-events:none;transform:scale(.42)"></wokwi-arduino-nano>` },
+    { type: "mega", cat: "boards", isBoard: true, lang: "arduino", file: "sketch.ino", name: "Arduino Mega", sub: "ATmega2560",
+      keys: "arduino mega 2560 avr microcontroller board", w: 388, h: 192, tag: "wokwi-arduino-mega", pins: BOARD_PINS.mega,
+      preview: () => `<wokwi-arduino-mega style="pointer-events:none;transform:scale(.19)"></wokwi-arduino-mega>` },
+    { type: "nodemcu", cat: "boards", isBoard: true, lang: "arduino", file: "sketch.ino", name: "NodeMCU", sub: "ESP8266 WiFi",
+      keys: "nodemcu esp8266 esp12e wifi microcontroller board lua arduino", w: 100, h: 162, pins: BOARD_PINS.nodemcu,
+      preview: () => nodeMcuSvg("prev") },
+    { type: "esp32", cat: "boards", isBoard: true, lang: "arduino", file: "sketch.ino", name: "ESP32 DevKit", sub: "WiFi/BT Dual",
+      keys: "esp32 devkit v1 wifi bluetooth microcontroller espressif", w: 107, h: 204, tag: "wokwi-esp32-devkit-v1", pins: BOARD_PINS.esp32,
+      preview: () => `<wokwi-esp32-devkit-v1 style="pointer-events:none;transform:scale(.25)"></wokwi-esp32-devkit-v1>` },
+    { type: "rp2040_nano", cat: "boards", isBoard: true, lang: "arduino", file: "sketch.ino", name: "Nano RP2040", sub: "Arduino WiFi",
+      keys: "arduino nano rp2040 connect wifi microcontroller", w: 170, h: 67, tag: "wokwi-nano-rp2040-connect", pins: BOARD_PINS.rp2040_nano,
+      preview: () => `<wokwi-nano-rp2040-connect style="pointer-events:none;transform:scale(.42)"></wokwi-nano-rp2040-connect>` },
+    // ── Actuators, LEDs, Displays, Sensors & Passives ──
+    { type: "motor", cat: "actuators", name: "DC Motor", sub: "TT Geared", keys: "motor dc tt wheel robot", w: 118, h: 62,
       pins: [{ id: "A", x: 115, y: 23.5, label: "+ (M+)" }, { id: "B", x: 115, y: 38.5, label: "- (M-)" }],
       preview: () => motorSvg("prev") },
     { type: "servo", cat: "actuators", name: "Micro Servo", sub: "SG90 PWM", w: 162, h: 72,
@@ -693,11 +740,26 @@ _WORKBENCH_TEMPLATE = r"""<!DOCTYPE html>
       tag: "wokwi-slide-switch",
       pins: [{ id: "1", x: 14, y: 34, label: "1" }, { id: "2", x: 27, y: 34, label: "COM" }, { id: "3", x: 40, y: 34, label: "3" }],
       preview: () => `<wokwi-slide-switch style="pointer-events:none"></wokwi-slide-switch>` },
-    { type: "hcsr04", cat: "inputs", name: "HC-SR04", sub: "Ultrasonic", w: 170, h: 86,
+    { type: "hcsr04", cat: "inputs", name: "HC-SR04", sub: "Ultrasonic", keys: "ultrasonic distance sensor", w: 170, h: 86,
       tag: "wokwi-hc-sr04",
       pins: [{ id: "VCC", x: 68, y: 83, label: "VCC" }, { id: "TRIG", x: 79, y: 83, label: "TRIG" }, { id: "ECHO", x: 90, y: 83, label: "ECHO" }, { id: "GND", x: 101, y: 83, label: "GND" }],
       preview: () => `<wokwi-hc-sr04 style="pointer-events:none"></wokwi-hc-sr04>` },
-    { type: "resistor", cat: "passive", name: "Resistor", sub: "Axial 1/4W", w: 72, h: 20,
+    { type: "ssd1306", cat: "leds", name: "OLED SSD1306", sub: "128×64 I2C", keys: "oled screen display i2c ssd1306", w: 144, h: 120,
+      tag: "wokwi-ssd1306", pins: EXTRA_PINS.ssd1306,
+      preview: () => `<wokwi-ssd1306 style="pointer-events:none;transform:scale(.42)"></wokwi-ssd1306>` },
+    { type: "mpu6050", cat: "inputs", name: "MPU-6050", sub: "6-Axis IMU", keys: "imu gyro accel i2c sensor", w: 82, h: 61,
+      tag: "wokwi-mpu6050", pins: EXTRA_PINS.mpu6050,
+      preview: () => `<wokwi-mpu6050 style="pointer-events:none;transform:scale(.62)"></wokwi-mpu6050>` },
+    { type: "dht22", cat: "inputs", name: "DHT22", sub: "Temp & Hum", keys: "temperature humidity sensor dht", w: 57, h: 117,
+      tag: "wokwi-dht22", pins: EXTRA_PINS.dht22,
+      preview: () => `<wokwi-dht22 style="pointer-events:none;transform:scale(.42)"></wokwi-dht22>` },
+    { type: "microsd", cat: "inputs", name: "microSD Card", sub: "SPI Storage", keys: "sd card storage spi", w: 82, h: 77,
+      tag: "wokwi-microsd-card", pins: EXTRA_PINS.microsd,
+      preview: () => `<wokwi-microsd-card style="pointer-events:none;transform:scale(.56)"></wokwi-microsd-card>` },
+    { type: "joystick", cat: "inputs", name: "Joystick", sub: "Dual-Axis", keys: "analog joystick input controller", w: 103, h: 120,
+      tag: "wokwi-analog-joystick", pins: EXTRA_PINS.joystick,
+      preview: () => `<wokwi-analog-joystick style="pointer-events:none;transform:scale(.42)"></wokwi-analog-joystick>` },
+    { type: "resistor", cat: "passive", name: "Resistor", sub: "Axial 1/4W", keys: "resistor ohm passive", w: 72, h: 20,
       tag: "wokwi-resistor", defaults: { value: "220" },
       pins: [{ id: "1", x: 1, y: 10, label: "Lead 1" }, { id: "2", x: 71, y: 10, label: "Lead 2" }],
       preview: () => `<wokwi-resistor value="1000" style="pointer-events:none"></wokwi-resistor>` },
@@ -808,9 +870,12 @@ function loop(t) {
 
   // ── App State + Undo/Redo History ──
   const STATE = {
-    pcb: { x: 290, y: 50, side: "front" },
+    pcb: { x: 290, y: 50, side: "front", visible: true },
+    activeBoard: "PCB",
     parts: [],
     wires: [],
+    packets: [],
+    boardRT: {},
     wireColor: WIRE_PAL[0],
     selected: null,        // { kind: 'part'|'wire', id }
     wiring: null,          // { from: pinKey, pts: [{x,y}] }
@@ -818,6 +883,7 @@ function loop(t) {
     env: { distMm: 420, cellV: 3.85, tempC: 26.0 },
     nextId: 1,
     undo: [], redo: [],
+    uploadTimer: null,
     sim: {
       running: false, t: 0, lastTs: 0, uvlo: false, shortCircuit: false,
       motors: { M1: 0, M2: 0, M3: 0, M4: 0 },
@@ -844,12 +910,15 @@ function loop(t) {
   function addPartObj(type, x, y, opts = {}) {
     const def = DEF_MAP[type];
     const id = opts.id || `${type}${STATE.nextId++}`;
+    const sameCount = STATE.parts.filter(x => x.type === type).length + 1;
+    const label = opts.label || (def.isBoard ? `${def.name} #${sameCount}` : def.name);
     const p = {
-      id, type, x, y, rot: opts.rot || 0,
-      label: opts.label || def.name,
+      id, type, x, y, rot: opts.rot || 0, label,
+      code: opts.code !== undefined ? opts.code : (def.isBoard ? (DEFAULT_BOARD_CODE[type] || "") : undefined),
       props: Object.assign({}, def.defaults || {}, opts.props || {})
     };
     STATE.parts.push(p);
+    if (def.isBoard) ensureBoardRT(p);
     return p;
   }
   function addWireObj(a, b, color, pts = []) {
@@ -859,10 +928,35 @@ function loop(t) {
   }
 
   function loadStarter(name) {
-    STATE.undo = []; STATE.redo = []; STATE.parts = []; STATE.wires = []; STATE.nextId = 1;
+    STATE.undo = []; STATE.redo = []; STATE.parts = []; STATE.wires = []; STATE.packets = []; STATE.boardRT = {}; STATE.nextId = 1;
     STATE.selected = null; STATE.wiring = null;
-    STATE.pcb = { x: 290, y: 42, side: "front" };
-    if (name === "rover") {
+    STATE.pcb = { x: 290, y: 42, side: "front", visible: name !== "cluster" };
+    STATE.activeBoard = name === "cluster" ? "" : "PCB";
+    if (name === "cluster") {
+      // 5-board multi-node cluster: 2x Pi Zero 2 W + Arduino Uno + Arduino Nano + NodeMCU ESP8266
+      const pi1 = addPartObj("pi_zero", 60, 120, { id: "pi1", label: "Pi Zero #1 (Master)",
+        code: `# Pi Zero #1 (Master) — edit to Auto-Upload!\ntick = 0\n\ndef setup():\n    print("Master online -> driving Uno & Pi Zero #2")\n\ndef loop(t):\n    global tick\n    tick += 1\n    if tick % 36 == 1:\n        seq = tick // 36 + 1\n        msg = f"CMD:{seq} T={env.tempC:.1f}C"\n        uart.send(msg)\n        GPIO.output("GP17", 1)\n    elif tick % 36 == 14:\n        GPIO.output("GP17", 0)\n    rx = uart.read()\n    if rx:\n        print(f"Master RX <- {rx}")\n` });
+      const pi2 = addPartObj("pi_zero", 60, 340, { id: "pi2", label: "Pi Zero #2 (Sensor Hub)",
+        code: `# Pi Zero #2 (Sensor Hub) — forwards to NodeMCU & Nano!\ndef setup():\n    print("Sensor Hub online")\n\ndef loop(t):\n    rx = uart.read()\n    if rx:\n        print(f"Hub relay: {rx}")\n        uart.send(f"FWD:{rx}")\n` });
+      const uno = addPartObj("uno", 420, 70, { id: "uno1", label: "Arduino Uno #1 (Worker)",
+        code: `// Arduino Uno #1 — receives commands from Pi Zero #1\nint hits = 0;\n\nvoid setup() {\n  Serial.println("Uno #1 Worker ready on UART");\n}\n\nvoid loop(float t) {\n  String rx = uart.read();\n  if (rx) {\n    hits++;\n    digitalWrite("13", hits % 2);\n    Serial.println("UNO1 GOT: " + rx);\n    uart.send("UNO1_ACK_" + hits);\n  }\n}\n` });
+      const mcu = addPartObj("nodemcu", 440, 345, { id: "nodemcu1", label: "NodeMCU #1 (WiFi Bridge)",
+        code: `// NodeMCU ESP8266 — cloud telemetry bridge\nvoid setup() {\n  Serial.println("NodeMCU WiFi bridge ready");\n}\n\nvoid loop(float t) {\n  String rx = uart.read();\n  if (rx) {\n    digitalWrite("D4", 1);\n    Serial.println("CLOUD TX -> " + rx);\n  }\n}\n` });
+      const nano = addPartObj("nano", 640, 385, { id: "nano1", label: "Arduino Nano #1 (Display)",
+        code: `// Arduino Nano #1 — blinks status on incoming packets\nint n = 0;\nvoid setup() {\n  Serial.println("Nano #1 ready");\n}\nvoid loop(float t) {\n  n++;\n  String rx = uart.read();\n  if (rx) {\n    digitalWrite("13", 1);\n    Serial.println("NANO1 RX: " + rx);\n  } else if (n % 24 == 0) {\n    digitalWrite("13", 0);\n  }\n}\n` });
+      const led = addPartObj("led", 342, 165, { label: "Pi1 GP17", props: { color: "green" } });
+      // Multi-board UART cross-wires + shared GND + indicator LED
+      addWireObj(`${pi1.id}:TX`, `${uno.id}:RX`, "#0284c7", [{ x: 355, y: 131 }, { x: 355, y: 48 }, { x: 675, y: 48 }]);
+      addWireObj(`${uno.id}:TX`, `${pi1.id}:RX`, "#16a34a", [{ x: 666, y: 34 }, { x: 340, y: 34 }, { x: 340, y: 100 }, { x: 121, y: 100 }]);
+      addWireObj(`${pi1.id}:TX`, `${pi2.id}:RX`, "#eab308", [{ x: 34, y: 131 }, { x: 34, y: 318 }, { x: 121, y: 318 }]);
+      addWireObj(`${pi2.id}:TX`, `${mcu.id}:RX`, "#f97316", [{ x: 365, y: 351 }, { x: 365, y: 372 }]);
+      addWireObj(`${pi2.id}:TX`, `${nano.id}:RX`, "#7c3aed", [{ x: 365, y: 351 }, { x: 365, y: 320 }, { x: 785, y: 320 }]);
+      addWireObj(`${pi1.id}:GND`, `${uno.id}:GND`, "#1e293b", [{ x: 380, y: 60 }, { x: 536, y: 60 }]);
+      addWireObj(`${pi1.id}:GP17`, `${led.id}:A`, "#16a34a", [{ x: 367, y: 240 }]);
+      addWireObj(`${led.id}:C`, `${pi1.id}:GND`, "#1e293b");
+      STATE.activeBoard = pi1.id;
+      document.getElementById("codeEditor").value = pi1.code;
+    } else if (name === "rover") {
       const m1 = addPartObj("motor", 790, 56, { label: "Left Motor (M1)" });
       const m2 = addPartObj("motor", 790, 152, { label: "Right Motor (M2)" });
       const s0 = addPartObj("servo", 52, 224, { label: "Pan Servo (S0)" });
@@ -886,6 +980,7 @@ function loop(t) {
       addWireObj(`PCB:IO38`, `${res.id}:1`, "#16a34a", [{ x: 744, y: 82 }, { x: 744, y: 646 }, { x: 549, y: 646 }]);
       addWireObj(`${res.id}:2`, `${led.id}:A`, "#16a34a");
       addWireObj(`${led.id}:C`, `${bb.id}:-:16`, "#1e293b");
+      STATE.pcbCode = SKETCHES.rover;
       document.getElementById("codeEditor").value = SKETCHES.rover;
     } else if (name === "led_btn") {
       const s0 = addPartObj("servo", 58, 170, { label: "Arm Servo" });
@@ -902,12 +997,16 @@ function loop(t) {
       addWireObj(`${res.id}:2`, `${led.id}:A`, "#16a34a");
       addWireObj(`${led.id}:C`, `${bb.id}:-:12`, "#1e293b");
       addWireObj(`PCB:IO38`, `${bz.id}:2`, "#f97316", [{ x: 750, y: 82 }]);
+      STATE.pcbCode = SKETCHES.servo_pot;
       document.getElementById("codeEditor").value = SKETCHES.servo_pot;
     } else {
       addPartObj("breadboard", 326, 512, { label: "Breadboard" });
+      STATE.pcbCode = SKETCHES.bringup;
       document.getElementById("codeEditor").value = SKETCHES.bringup;
     }
     STATE.sim.potVal = 512;
+    syncBoardSelector();
+    syncPcbBtns();
     renderWorld();
     fitView();
     syncUndoBtns();
@@ -915,11 +1014,10 @@ function loop(t) {
   }
 
   // ── Electrical Union-Find Net Resolver (includes breadboard strips & wires!) ──
-  function isShortCircuit() {
+  function buildNetUF() {
     const parent = {};
     const find = x => { if (!(x in parent)) parent[x] = x; return parent[x] === x ? x : (parent[x] = find(parent[x])); };
     const unite = (a, b) => { parent[find(a)] = find(b); };
-    // Breadboard internal continuity
     for (const p of STATE.parts) {
       if (p.type !== "breadboard") continue;
       for (let c = 1; c < BB_COLS; c++) {
@@ -932,8 +1030,19 @@ function loop(t) {
       }
     }
     for (const w of STATE.wires) unite(w.a, w.b);
-    const pwrRoots = new Set(["PCB:5V","PCB:3V3","PCB:BAT+","PCB:PI5V"].map(find));
-    const gndRoots = new Set(["PCB:GND1","PCB:GND2"].map(find));
+    return { parent, find };
+  }
+  function isShortCircuit() {
+    const { find } = buildNetUF();
+    const pwrKeys = STATE.pcb.visible ? ["PCB:5V","PCB:3V3","PCB:BAT+","PCB:PI5V"] : [];
+    const gndKeys = STATE.pcb.visible ? ["PCB:GND1","PCB:GND2"] : [];
+    for (const p of STATE.parts) {
+      if (!DEF_MAP[p.type].isBoard) continue;
+      pwrKeys.push(`${p.id}:5V`, `${p.id}:3V3`, `${p.id}:VIN`);
+      gndKeys.push(`${p.id}:GND`);
+    }
+    const pwrRoots = new Set(pwrKeys.map(find));
+    const gndRoots = new Set(gndKeys.map(find));
     for (const r of pwrRoots) if (gndRoots.has(r)) return true;
     return false;
   }
@@ -953,12 +1062,16 @@ function loop(t) {
   function fitView() {
     const r = stage.getBoundingClientRect();
     if (r.width < 50) return;
-    let x0 = STATE.pcb.x, y0 = STATE.pcb.y, x1 = STATE.pcb.x + PCB_SIZE, y1 = STATE.pcb.y + PCB_SIZE;
+    let x0 = STATE.pcb.visible ? STATE.pcb.x : Infinity;
+    let y0 = STATE.pcb.visible ? STATE.pcb.y : Infinity;
+    let x1 = STATE.pcb.visible ? STATE.pcb.x + PCB_SIZE : -Infinity;
+    let y1 = STATE.pcb.visible ? STATE.pcb.y + PCB_SIZE : -Infinity;
     for (const p of STATE.parts) {
       const d = DEF_MAP[p.type];
       x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
       x1 = Math.max(x1, p.x + d.w); y1 = Math.max(y1, p.y + d.h);
     }
+    if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = 440; y1 = 440; }
     const pad = 42, bw = Math.max(100, x1 - x0), bh = Math.max(100, y1 - y0);
     STATE.cam.z = Math.max(0.42, Math.min(1.35, Math.min((r.width - pad*2)/bw, (r.height - pad*2)/bh)));
     STATE.cam.x = (r.width - bw * STATE.cam.z) / 2 - x0 * STATE.cam.z;
@@ -1004,42 +1117,54 @@ function loop(t) {
     itemsLayer.innerHTML = "";
     const isBack = STATE.pcb.side === "back";
 
-    // 1. Real CAD-exact RoboESP-S3 v5.0 PCB
-    const pcbEl = document.createElement("div");
-    pcbEl.className = "comp"; pcbEl.id = "pcbRoot";
-    pcbEl.style.left = STATE.pcb.x + "px"; pcbEl.style.top = STATE.pcb.y + "px";
-    const pins = isBack ? PCB_PINS_BACK : PCB_PINS_FRONT;
-    const backOverlays = isBack
-      ? `<div class="pcb-oled-live"><canvas id="backOledCv" width="128" height="64"></canvas></div>` +
-        BACK_RGB_XS.map((xp, i) => `<div class="pcb-rgb-pip" id="brgb_${i}" style="left:${xp-1.1}%;top:52.2%;width:2.2%;height:2.4%"></div>`).join("")
-      : "";
-    pcbEl.innerHTML = `
-      <div class="pcb-shell">
-        <div class="pcb-chip-lbl" id="pcbDragBar">
-          <span>__BOARD__ (${isBack ? "BACK · B.Cu" : "FRONT · F.Cu"})</span>
-          <span style="color:#16a34a">● 100×100mm ENIG</span>
-        </div>
-        <img src="/static/${isBack ? "roboesp_v5_bottom.png" : "roboesp_v5_top.png"}" alt="RoboESP-S3 v5.0 PCB">
-        ${backOverlays}
-        ${pins.map(pn => `<div class="pin pcb-pin ${STATE.wiring&&STATE.wiring.from==='PCB:'+pn.id?'src-pin':''}" data-pin="PCB:${pn.id}" data-tip="${pn.id} · ${pn.net} (${pn.label})" style="left:${pn.x}%;top:${pn.y}%"></div>`).join("")}
-      </div>`;
-    itemsLayer.appendChild(pcbEl);
-    dragComponent(pcbEl.querySelector("#pcbDragBar"), pcbEl, (nx, ny) => { STATE.pcb.x = nx; STATE.pcb.y = ny; renderWires(); });
+    // 1. Real CAD-exact RoboESP-S3 v5.0 PCB (toggleable so pure multi-board clusters stay crisp!)
+    if (STATE.pcb.visible) {
+      const pcbEl = document.createElement("div");
+      pcbEl.className = "comp"; pcbEl.id = "pcbRoot";
+      pcbEl.style.left = STATE.pcb.x + "px"; pcbEl.style.top = STATE.pcb.y + "px";
+      const pins = isBack ? PCB_PINS_BACK : PCB_PINS_FRONT;
+      const backOverlays = isBack
+        ? `<div class="pcb-oled-live"><canvas id="backOledCv" width="128" height="64"></canvas></div>` +
+          BACK_RGB_XS.map((xp, i) => `<div class="pcb-rgb-pip" id="brgb_${i}" style="left:${xp-1.1}%;top:52.2%;width:2.2%;height:2.4%"></div>`).join("")
+        : "";
+      pcbEl.innerHTML = `
+        <div class="pcb-shell">
+          <div class="pcb-chip-lbl" id="pcbDragBar">
+            <span>__BOARD__ (${isBack ? "BACK · B.Cu" : "FRONT · F.Cu"})</span>
+            <span style="color:#16a34a">● 100×100mm ENIG</span>
+          </div>
+          <img src="/static/${isBack ? "roboesp_v5_bottom.png" : "roboesp_v5_top.png"}" alt="RoboESP-S3 v5.0 PCB">
+          ${backOverlays}
+          ${pins.map(pn => `<div class="pin pcb-pin ${STATE.wiring&&STATE.wiring.from==='PCB:'+pn.id?'src-pin':''}" data-pin="PCB:${pn.id}" data-tip="${pn.id} · ${pn.net} (${pn.label})" style="left:${pn.x}%;top:${pn.y}%"></div>`).join("")}
+        </div>`;
+      itemsLayer.appendChild(pcbEl);
+      dragComponent(pcbEl.querySelector("#pcbDragBar"), pcbEl, (nx, ny) => { STATE.pcb.x = nx; STATE.pcb.y = ny; renderWires(); });
+    }
 
-    // 2. External Breadboard + @wokwi/elements + Custom Motor SVG
+    // 2. External Boards (Pi Zero, Pi 4B, Pico, Uno, Nano, Mega, NodeMCU, ESP32) + Breadboard + @wokwi/elements
     for (const p of STATE.parts) {
       const def = DEF_MAP[p.type];
       const el = document.createElement("div");
       const compact = p.type === "resistor" || p.type === "button" || p.type === "led";
       const topLbl = p.type === "pot" || p.type === "buzzer";
-      el.className = "comp" + (compact ? " compact-lbl" : "") + (topLbl ? " top-lbl" : "") + (STATE.selected && STATE.selected.kind==="part" && STATE.selected.id===p.id ? " selected" : "");
+      el.className = "comp" + (def.isBoard ? " board-node" : "") + (compact ? " compact-lbl" : "") + (topLbl ? " top-lbl" : "") + (STATE.selected && STATE.selected.kind==="part" && STATE.selected.id===p.id ? " selected" : "");
       el.style.left = p.x + "px"; el.style.top = p.y + "px";
       el.style.width = def.w + "px"; el.style.height = def.h + "px";
       el.style.transform = `rotate(${p.rot || 0}deg)`;
       el.dataset.partId = p.id;
 
       let inner = `<div class="sel-ring"></div>`;
-      if (p.type === "motor") {
+      if (def.isBoard) {
+        const rt = ensureBoardRT(p);
+        const stCls = rt.status === "error" ? "err" : (rt.status === "uploading" ? "up" : (STATE.sim.running ? "run" : ""));
+        const stTxt = rt.status === "error" ? "ERR" : (rt.status === "uploading" ? "UPLOAD" : (STATE.sim.running ? "LIVE" : def.file));
+        inner += `<div class="board-badge"><span>${p.label}</span><span class="bstat ${stCls}" id="bst_${p.id}">${stTxt}</span></div>`;
+        if (p.type === "pi_zero") inner += piZeroSvg(p.id) + `<div class="board-led pwr" style="right:14px;bottom:14px"></div><div class="board-led act" id="bact_${p.id}" style="right:24px;bottom:14px"></div>`;
+        else if (p.type === "rpi4") inner += rpi4Svg(p.id) + `<div class="board-led pwr" style="left:16px;bottom:24px"></div><div class="board-led act" id="bact_${p.id}" style="left:26px;bottom:24px"></div>`;
+        else if (p.type === "pi_pico") inner += piPicoSvg(p.id) + `<div class="board-led act" id="bact_${p.id}" style="left:36px;top:24px"></div>`;
+        else if (p.type === "nodemcu") inner += nodeMcuSvg(p.id) + `<div class="board-led pwr" style="left:22px;top:114px"></div><div class="board-led act" id="bact_${p.id}" style="right:22px;top:114px"></div>`;
+        else if (def.tag) inner += `<${def.tag} id="wk_${p.id}" class="part-drag-handle"></${def.tag}><div class="board-led act" id="bact_${p.id}" style="left:12px;bottom:10px"></div>`;
+      } else if (p.type === "motor") {
         inner += motorSvg(p.id);
       } else if (p.type === "breadboard") {
         inner += breadboardSvg();
@@ -1068,13 +1193,16 @@ function loop(t) {
         inner += `<wokwi-resistor id="wk_${p.id}" value="${p.props.value||'220'}" class="part-drag-handle"></wokwi-resistor>`;
       } else if (p.type === "buzzer") {
         inner += `<wokwi-buzzer id="wk_${p.id}" class="part-drag-handle"></wokwi-buzzer>`;
+      } else if (def.tag) {
+        inner += `<${def.tag} id="wk_${p.id}" class="part-drag-handle"></${def.tag}>`;
       }
 
       if (p.type !== "breadboard") {
-        inner += `<div class="part-tag">${p.label}</div>`;
+        if (!def.isBoard) inner += `<div class="part-tag">${p.label}</div>`;
         for (const pn of def.pins) {
           const pk = `${p.id}:${pn.id}`;
-          inner += `<div class="pin ${STATE.wiring&&STATE.wiring.from===pk?'src-pin':''}" data-pin="${pk}" data-tip="${p.label} · ${pn.label}" style="left:${pn.x}px;top:${pn.y}px"></div>`;
+          const cls = "pin" + (def.isBoard ? " board-pin" : "") + (STATE.wiring&&STATE.wiring.from===pk?" src-pin":"");
+          inner += `<div class="${cls}" id="pin_${p.id}_${pn.id}" data-pin="${pk}" data-tip="${p.label} · ${pn.label}" style="left:${pn.x}px;top:${pn.y}px"></div>`;
         }
       }
       el.innerHTML = inner;
@@ -1104,6 +1232,9 @@ function loop(t) {
         }
         ev.stopPropagation();
         STATE.selected = { kind: "part", id: p.id };
+        if (def.isBoard && document.getElementById("codeDrawer").classList.contains("open")) {
+          selectCodeBoard(p.id);
+        }
         itemsLayer.querySelectorAll(".comp").forEach(x => x.classList.toggle("selected", x === el));
         syncInspector(); syncUndoBtns();
         const startSnap = snap();
@@ -1172,7 +1303,7 @@ function loop(t) {
     });
 
     // Show crisp live OLED PiP only while simulation is running on front view
-    document.getElementById("oledPip").classList.toggle("show", STATE.pcb.side === "front" && STATE.sim.running);
+    document.getElementById("oledPip").classList.toggle("show", STATE.pcb.visible && STATE.pcb.side === "front" && STATE.sim.running);
     renderWires();
   }
 
@@ -1250,7 +1381,7 @@ function loop(t) {
         html += `<path d="${d}" fill="none" stroke="${STATE.wireColor}" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round"/>`;
       }
     }
-    wireSvg.innerHTML = html;
+    wireSvg.innerHTML = html + `<g id="pktLayer"></g>`;
     wireSvg.querySelectorAll(".wire-hit").forEach(el => {
       el.addEventListener("click", ev => {
         ev.stopPropagation();
@@ -1309,7 +1440,7 @@ function loop(t) {
         <button class="ibtn" id="iRot">Rotate (R)</button>
         <button class="ibtn" id="iDel" style="color:var(--red)">Delete</button>
       </div>`;
-    document.getElementById("iName").oninput = e => { p.label = e.target.value; renderWorld(); };
+    document.getElementById("iName").oninput = e => { p.label = e.target.value; syncBoardSelector(); renderWorld(); };
     if (document.getElementById("iCol")) document.getElementById("iCol").onchange = e => { pushUndo(); p.props.color = e.target.value; renderWorld(); syncInspector(); };
     if (document.getElementById("iRes")) document.getElementById("iRes").oninput = e => { p.props.value = e.target.value; p.label = e.target.value + "Ω"; renderWorld(); };
     document.getElementById("iRot").onclick = () => rotateSelected();
@@ -1333,7 +1464,7 @@ function loop(t) {
       STATE.parts = STATE.parts.filter(p => p.id !== id);
       STATE.wires = STATE.wires.filter(w => !w.a.startsWith(id+":") && !w.b.startsWith(id+":"));
     }
-    STATE.selected = null; checkShortUI(); renderWorld(); syncInspector(); syncUndoBtns();
+    STATE.selected = null; checkShortUI(); syncBoardSelector(); renderWorld(); syncInspector(); syncUndoBtns();
   }
 
   // ── Right Components Palette ──
@@ -1341,7 +1472,7 @@ function loop(t) {
     const cat = document.getElementById("catFilter").value;
     const q = document.getElementById("partSearch").value.trim().toLowerCase();
     const grid = document.getElementById("palGrid");
-    const list = PART_DEFS.filter(d => (cat==="ALL" || d.cat===cat) && (!q || d.name.toLowerCase().includes(q) || d.sub.toLowerCase().includes(q)));
+    const list = PART_DEFS.filter(d => (cat==="ALL" || d.cat===cat) && (!q || d.name.toLowerCase().includes(q) || d.sub.toLowerCase().includes(q) || (d.keys||"").toLowerCase().includes(q)));
     grid.innerHTML = list.map(d => `<div class="pal-card" data-add="${d.type}"><div class="pal-thumb ${d.darkThumb?'dark-bg':''}">${d.preview()}</div><div class="pal-lbl">${d.name}</div><div class="pal-sub">${d.sub}</div></div>`).join("");
     grid.querySelectorAll(".pal-card").forEach(card => {
       card.onclick = () => {
@@ -1353,6 +1484,7 @@ function loop(t) {
         const wy = ((r.height/2 - STATE.cam.y) / STATE.cam.z) - d.h/2 + (Math.random()*40-20);
         const p = addPartObj(t, Math.max(40, Math.round(wx/8)*8), Math.max(40, Math.round(wy/8)*8));
         STATE.selected = { kind: "part", id: p.id };
+        if (d.isBoard) { syncBoardSelector(); selectCodeBoard(p.id); }
         renderWorld(); syncInspector(); syncUndoBtns();
       };
     });
@@ -1461,6 +1593,188 @@ function loop(t) {
     }
   });
 
+  // ── Multi-Board Runtime, Wire-Routed UART/GPIO & Hot Auto-Upload ──
+  function ensureBoardRT(p) {
+    if (!STATE.boardRT[p.id]) {
+      STATE.boardRT[p.id] = { pins: {}, uartRx: [], setupFn: null, loopFn: null, status: "idle", actUntil: 0, errMsg: "" };
+    }
+    return STATE.boardRT[p.id];
+  }
+  const boardList = () => STATE.parts.filter(p => DEF_MAP[p.type].isBoard);
+  function syncPcbBtns() {
+    const tBtn = document.getElementById("btnTogglePcb");
+    const fBtn = document.getElementById("btnFlip");
+    tBtn.classList.toggle("active", STATE.pcb.visible);
+    tBtn.textContent = STATE.pcb.visible ? "Hide PCB" : "Show PCB";
+    fBtn.disabled = !STATE.pcb.visible;
+  }
+  function setUploadPill(cls, txt) {
+    const el = document.getElementById("uploadBadge");
+    if (el) { el.className = "up-pill " + cls; el.textContent = txt; }
+  }
+  function setBoardStatusUI(id, cls, txt) {
+    const el = document.getElementById("bst_" + id);
+    if (el) { el.className = "bstat " + cls; el.textContent = txt; }
+  }
+  function syncBoardSelector() {
+    const sel = document.getElementById("boardSel");
+    if (!sel) return;
+    const opts = [];
+    if (STATE.pcb.visible) opts.push({ id: "PCB", label: "RoboESP-S3 v5.0 (WASM)" });
+    for (const b of boardList()) {
+      const def = DEF_MAP[b.type];
+      opts.push({ id: b.id, label: `${b.label} (${def.file})` });
+    }
+    sel.innerHTML = opts.map(o => `<option value="${o.id}">${o.label}</option>`).join("") || `<option value="">No boards</option>`;
+    if (!opts.some(o => o.id === STATE.activeBoard)) STATE.activeBoard = opts[0] ? opts[0].id : "";
+    sel.value = STATE.activeBoard;
+    const skRow = document.getElementById("pcbSketchRow");
+    if (skRow) skRow.style.display = STATE.activeBoard === "PCB" ? "flex" : "none";
+  }
+  let suppressAutoUp = false;
+  function selectCodeBoard(id) {
+    STATE.activeBoard = id;
+    syncBoardSelector();
+    suppressAutoUp = true;
+    const ed = document.getElementById("codeEditor");
+    if (id === "PCB") {
+      ed.value = STATE.pcbCode || SKETCHES.rover;
+      setUploadPill("ok", STATE.sim.running ? "Live" : "Synced");
+    } else {
+      const b = STATE.parts.find(x => x.id === id);
+      if (b) {
+        ed.value = b.code || "";
+        const rt = ensureBoardRT(b);
+        setUploadPill(rt.status === "error" ? "err" : "ok", rt.status === "error" ? "Error" : (STATE.sim.running ? "Live" : "Synced"));
+      }
+    }
+    suppressAutoUp = false;
+  }
+  function deliverUart(srcId, msg) {
+    const rtSrc = STATE.boardRT[srcId];
+    if (rtSrc) rtSrc.actUntil = performance.now() + 180;
+    const { find } = buildNetUF();
+    const txCandidates = [`${srcId}:TX`, `${srcId}:TX1`, `${srcId}:GP0`];
+    const txRoots = new Set(txCandidates.map(find));
+    let sent = 0;
+    for (const dst of boardList()) {
+      if (dst.id === srcId) continue;
+      const rxCandidates = [`${dst.id}:RX`, `${dst.id}:RX1`, `${dst.id}:GP1`];
+      for (const rk of rxCandidates) {
+        if (txRoots.has(find(rk))) {
+          const drt = ensureBoardRT(dst);
+          drt.uartRx.push(String(msg));
+          if (drt.uartRx.length > 32) drt.uartRx.shift();
+          drt.actUntil = performance.now() + 240;
+          // Find direct visual wire endpoints for animated traveling pulse!
+          for (const w of STATE.wires) {
+            if ((w.a.startsWith(srcId+":") && w.b.startsWith(dst.id+":")) || (w.b.startsWith(srcId+":") && w.a.startsWith(dst.id+":"))) {
+              const fwd = w.a.startsWith(srcId+":");
+              STATE.packets.push({ wireId: w.id, rev: !fwd, p: 0, color: w.color });
+              break;
+            }
+          }
+          sent++;
+          break;
+        }
+      }
+    }
+    if (sent === 0) serPrint(`[${(STATE.parts.find(x=>x.id===srcId)||{}).label||srcId}] TX (unwired): ${msg}`, "#94a3b8");
+  }
+  function boardApi(b) {
+    const rt = ensureBoardRT(b);
+    const normPin = pin => {
+      const s = String(pin);
+      if (rt.pins[s] !== undefined) return s;
+      const def = DEF_MAP[b.type];
+      if (def.pins.some(x => x.id === s)) return s;
+      if (def.pins.some(x => x.id === "GP" + s)) return "GP" + s;
+      if (def.pins.some(x => x.id === "D" + s)) return "D" + s;
+      return s;
+    };
+    const setPin = (pin, val) => {
+      const k = normPin(pin);
+      rt.pins[k] = val ? 1 : 0;
+      const dot = document.getElementById(`pin_${b.id}_${k}`);
+      if (dot) dot.classList.toggle("hi", !!rt.pins[k]);
+    };
+    const readPin = pin => {
+      const k = normPin(pin);
+      return rt.pins[k] ? 1 : 0;
+    };
+    const log = m => serPrint(`[${b.label}] ${m}`, DEF_MAP[b.type].lang === "python" ? "#4ade80" : "#38bdf8");
+    return {
+      print: log,
+      Serial: { println: log, print: log },
+      uart: {
+        send: m => deliverUart(b.id, m),
+        read: () => rt.uartRx.length ? rt.uartRx.shift() : "",
+        available: () => rt.uartRx.length
+      },
+      GPIO: { output: setPin, input: readPin, HIGH: 1, LOW: 0, BCM: 1, OUT: 1, IN: 0 },
+      digitalWrite: setPin,
+      digitalRead: readPin,
+      env: STATE.env,
+      time: { time: () => STATE.sim.t },
+      Math
+    };
+  }
+  function compileBoard(b) {
+    const rt = ensureBoardRT(b);
+    const def = DEF_MAP[b.type];
+    const src = b.code || "";
+    const js = def.lang === "python" ? transpileSimplePython(src) : transpileSimpleArduino(src);
+    const api = boardApi(b), ks = Object.keys(api);
+    try {
+      const out = new Function(...ks, `"use strict";\n${js}\nreturn { setup: typeof setup==='function'?setup:null, loop: typeof loop==='function'?loop:null };`)(...ks.map(k => api[k]));
+      rt.setupFn = out.setup; rt.loopFn = out.loop; rt.status = "running"; rt.errMsg = "";
+      setBoardStatusUI(b.id, "run", "LIVE");
+      return true;
+    } catch (err) {
+      rt.setupFn = null; rt.loopFn = null; rt.status = "error"; rt.errMsg = err.message;
+      setBoardStatusUI(b.id, "err", "ERR");
+      serPrint(`[${b.label} ERR] ${err.message}`, "#fb7185");
+      return false;
+    }
+  }
+  function hotUploadBoard(id, quiet = false) {
+    const t0 = performance.now();
+    if (id === "PCB") {
+      STATE.pcbCode = document.getElementById("codeEditor").value;
+      if (!STATE.sim.running) { setUploadPill("ok", "Saved"); return; }
+      setUploadPill("up", "Uploading…");
+      try {
+        const api = hwApi(), ks = Object.keys(api);
+        const out = new Function(...ks, `"use strict";\n${STATE.pcbCode}\nreturn { setup: typeof setup==='function'?setup:null, loop: typeof loop==='function'?loop:null };`)(...ks.map(k => api[k]));
+        STATE.sim.userSetup = out.setup; STATE.sim.userLoop = out.loop; STATE.sim.loopErr = false;
+        if (STATE.sim.userSetup) STATE.sim.userSetup();
+        setUploadPill("ok", "Live");
+        serPrint(`[UPLOAD] RoboESP-S3 hot-reloaded (${Math.round(performance.now()-t0)} ms)`, "#38bdf8");
+      } catch (err) {
+        setUploadPill("err", "Error");
+        serPrint(`[RoboESP-S3 ERR] ${err.message}`, "#fb7185");
+      }
+      return;
+    }
+    const b = STATE.parts.find(x => x.id === id);
+    if (!b) return;
+    b.code = document.getElementById("codeEditor").value;
+    if (!STATE.sim.running) { setUploadPill("ok", "Saved"); return; }
+    const rt = ensureBoardRT(b);
+    rt.status = "uploading";
+    setBoardStatusUI(b.id, "up", "UPLOAD");
+    setUploadPill("up", "Uploading…");
+    setTimeout(() => {
+      rt.uartRx.length = 0;
+      const ok = compileBoard(b);
+      if (ok && rt.setupFn) {
+        try { rt.setupFn(); } catch (e) { serPrint(`[${b.label} SETUP ERR] ${e.message}`, "#fb7185"); }
+      }
+      setUploadPill(ok ? "ok" : "err", ok ? "Uploaded!" : "Error");
+      if (ok && !quiet) serPrint(`[AUTO-UPLOAD] ${b.label} (${DEF_MAP[b.type].file}) flashed & restarted (${Math.round(performance.now()-t0)} ms)`, "#a78bfa");
+    }, 180);
+  }
+
   // ── Start / Stop Simulation ──
   function toggleSim() {
     const btn = document.getElementById("btnSim"), lbl = document.getElementById("simLbl");
@@ -1468,31 +1782,53 @@ function loop(t) {
     if (STATE.sim.running) {
       STATE.sim.running = false;
       STATE.sim.motors = { M1:0,M2:0,M3:0,M4:0 };
+      STATE.packets = [];
       btn.classList.remove("running"); lbl.textContent = "Start Simulation";
       document.getElementById("simIcon").innerHTML = '<polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/>';
       toast.className = "sim-toast";
       document.getElementById("oledPip").classList.remove("show");
+      for (const b of boardList()) { ensureBoardRT(b).status = "idle"; setBoardStatusUI(b.id, "", DEF_MAP[b.type].file); }
+      setUploadPill("ok", "Synced");
       serPrint("> Simulation stopped.", "#fbbf24");
       return;
     }
     checkShortUI();
     if (STATE.sim.shortCircuit) { serPrint("[ERROR] Short circuit detected! Fix wiring before booting.", "#fb7185"); return; }
-    const code = document.getElementById("codeEditor").value;
-    try {
-      const api = hwApi(), ks = Object.keys(api);
-      const out = new Function(...ks, `"use strict";\n${code}\nreturn { setup: typeof setup==='function'?setup:null, loop: typeof loop==='function'?loop:null };`)(...ks.map(k=>api[k]));
-      STATE.sim.userSetup = out.setup; STATE.sim.userLoop = out.loop;
-    } catch (err) {
-      serPrint("[COMPILE ERROR] " + err.message, "#fb7185");
-      toast.className = "sim-toast show err"; document.getElementById("simToastTxt").textContent = "Compile Error — open Code drawer";
-      return;
+    // Persist active editor buffer before compile
+    if (STATE.activeBoard === "PCB") STATE.pcbCode = document.getElementById("codeEditor").value;
+    else {
+      const ab = STATE.parts.find(x => x.id === STATE.activeBoard);
+      if (ab) ab.code = document.getElementById("codeEditor").value;
+    }
+    if (STATE.pcb.visible) {
+      const code = STATE.pcbCode || document.getElementById("codeEditor").value;
+      try {
+        const api = hwApi(), ks = Object.keys(api);
+        const out = new Function(...ks, `"use strict";\n${code}\nreturn { setup: typeof setup==='function'?setup:null, loop: typeof loop==='function'?loop:null };`)(...ks.map(k=>api[k]));
+        STATE.sim.userSetup = out.setup; STATE.sim.userLoop = out.loop;
+      } catch (err) {
+        serPrint("[COMPILE ERROR] " + err.message, "#fb7185");
+        toast.className = "sim-toast show err"; document.getElementById("simToastTxt").textContent = "Compile Error — open Code drawer";
+        return;
+      }
     }
     STATE.sim.t = 0; STATE.sim.lastTs = performance.now(); STATE.sim.running = true; STATE.sim.loopErr = false;
     btn.classList.add("running"); lbl.textContent = "Stop Simulation";
     document.getElementById("simIcon").innerHTML = '<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/>';
     toast.className = "sim-toast show";
-    document.getElementById("oledPip").classList.toggle("show", STATE.pcb.side === "front");
-    try { if (STATE.sim.userSetup) STATE.sim.userSetup(); } catch (err) { serPrint("[SETUP ERR] " + err.message, "#fb7185"); }
+    document.getElementById("oledPip").classList.toggle("show", STATE.pcb.visible && STATE.pcb.side === "front");
+    setUploadPill("ok", "Live");
+    if (STATE.pcb.visible) {
+      try { if (STATE.sim.userSetup) STATE.sim.userSetup(); } catch (err) { serPrint("[SETUP ERR] " + err.message, "#fb7185"); }
+    }
+    // Boot all spawned boards (Pi Zero, Pi 4B, Pico, Uno, Nano, Mega, NodeMCU, ESP32)!
+    for (const b of boardList()) {
+      const rt = ensureBoardRT(b);
+      rt.uartRx.length = 0; rt.pins = {};
+      if (compileBoard(b) && rt.setupFn) {
+        try { rt.setupFn(); } catch (err) { serPrint(`[${b.label} SETUP ERR] ${err.message}`, "#fb7185"); }
+      }
+    }
   }
 
   // ── 60 FPS Live Simulation & Hardware Animation Loop ──
@@ -1508,14 +1844,51 @@ function loop(t) {
     STATE.sim.bms = STATE.sim.uvlo ? "UVLO_CUT" : "OK";
     STATE.sim.vBus = STATE.sim.uvlo ? 0 : STATE.env.cellV * 2.0;
 
-    if (STATE.sim.running && !STATE.sim.uvlo && !STATE.sim.shortCircuit && STATE.sim.userLoop) {
+    if (STATE.sim.running && !STATE.sim.uvlo && !STATE.sim.shortCircuit) {
       STATE.sim.t += dt;
-      try { STATE.sim.userLoop(STATE.sim.t); }
-      catch (err) { if (!STATE.sim.loopErr) { STATE.sim.loopErr = true; serPrint("[RUNTIME ERR] " + err.message, "#fb7185"); } }
-    } else if (STATE.sim.uvlo && STATE.sim.running) {
+      if (STATE.pcb.visible && STATE.sim.userLoop) {
+        try { STATE.sim.userLoop(STATE.sim.t); }
+        catch (err) { if (!STATE.sim.loopErr) { STATE.sim.loopErr = true; serPrint("[RUNTIME ERR] " + err.message, "#fb7185"); } }
+      }
+      // Step every spawned board node simultaneously!
+      for (const b of boardList()) {
+        const rt = ensureBoardRT(b);
+        if (rt.loopFn && rt.status === "running") {
+          try { rt.loopFn(STATE.sim.t); }
+          catch (err) { rt.status = "error"; setBoardStatusUI(b.id, "err", "ERR"); serPrint(`[${b.label} ERR] ${err.message}`, "#fb7185"); }
+        }
+        const actEl = document.getElementById("bact_" + b.id);
+        if (actEl) actEl.classList.toggle("on", now < rt.actUntil || !!rt.pins["GP17"] || !!rt.pins["GP25"] || !!rt.pins["13"] || !!rt.pins["D4"] || !!rt.pins["D2"]);
+      }
+    } else if (STATE.sim.uvlo && STATE.sim.running && STATE.pcb.visible) {
       STATE.sim.motors = { M1:0,M2:0,M3:0,M4:0 };
       oledCmds.length = 0; oledCmds.push({x:8,y:20,s:"BMS: UVLO_CUT",col:"#fb7185"}); oledCmds.push({x:8,y:38,s:"VBUS = 0.00V",col:"#fbbf24"});
       paintOled(document.getElementById("oledPipCv")); paintOled(document.getElementById("backOledCv"));
+    }
+
+    // Animate traveling data packets along jumper wires!
+    const pktLayer = document.getElementById("pktLayer");
+    if (pktLayer && STATE.packets.length) {
+      let svgP = "";
+      STATE.packets = STATE.packets.filter(pk => {
+        pk.p += dt * 1.9;
+        if (pk.p >= 1) return false;
+        const w = STATE.wires.find(x => x.id === pk.wireId);
+        if (!w) return false;
+        const a = getPinWorldPos(w.a), b = getPinWorldPos(w.b);
+        if (!a || !b) return false;
+        const pts = [a, ...(w.pts || []), b];
+        const frac = pk.rev ? (1 - pk.p) : pk.p;
+        const seg = Math.min(pts.length - 2, Math.floor(frac * (pts.length - 1)));
+        const local = frac * (pts.length - 1) - seg;
+        const p0 = pts[seg], p1 = pts[seg + 1];
+        const x = p0.x + (p1.x - p0.x) * local, y = p0.y + (p1.y - p0.y) * local;
+        svgP += `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="${pk.color}" stroke-width="2.5"/>`;
+        return true;
+      });
+      pktLayer.innerHTML = svgP;
+    } else if (pktLayer && pktLayer.innerHTML) {
+      pktLayer.innerHTML = "";
     }
 
     const motorLoad = STATE.sim.uvlo ? 0 : (Math.abs(STATE.sim.motors.M1)+Math.abs(STATE.sim.motors.M2))*0.65;
@@ -1524,8 +1897,18 @@ function loop(t) {
 
     document.getElementById("pipV").textContent = `${STATE.sim.vBus.toFixed(2)}V · ${STATE.sim.amps.toFixed(2)}A`;
     if (STATE.sim.running && !STATE.sim.shortCircuit) {
-      document.getElementById("simToastTxt").textContent =
-        `${STATE.sim.bms} · ${STATE.sim.vBus.toFixed(2)}V · ${STATE.sim.amps.toFixed(2)}A · ${Math.round(STATE.env.distMm)}mm · ${STATE.sim.t.toFixed(1)}s`;
+      const bc = boardList().length + (STATE.pcb.visible ? 1 : 0);
+      document.getElementById("simToastTxt").textContent = STATE.pcb.visible
+        ? `${STATE.sim.bms} · ${STATE.sim.vBus.toFixed(2)}V · ${bc} board(s) · ${Math.round(STATE.env.distMm)}mm · ${STATE.sim.t.toFixed(1)}s`
+        : `${bc} boards live · ${STATE.wires.length} wires · ${STATE.packets.length} pkt(s) · ${STATE.sim.t.toFixed(1)}s`;
+    }
+
+    // Check LEDs wired to any board pin driven HIGH!
+    const { find: findNet } = buildNetUF();
+    const hiRoots = new Set();
+    for (const b of boardList()) {
+      const rt = STATE.boardRT[b.id]; if (!rt) continue;
+      for (const [pk, val] of Object.entries(rt.pins)) if (val) hiRoots.add(findNet(`${b.id}:${pk}`));
     }
 
     // Update animated hardware visuals
@@ -1543,7 +1926,8 @@ function loop(t) {
         if (wk) wk.angle = STATE.sim.servos[key] ?? 90;
       } else if (p.type === "led") {
         const wk = document.getElementById("wk_" + p.id);
-        if (wk) wk.value = STATE.sim.running && STATE.sim.ledOn && !STATE.sim.uvlo;
+        const wireLit = hiRoots.has(findNet(`${p.id}:A`));
+        if (wk) wk.value = STATE.sim.running && !STATE.sim.uvlo && ((STATE.pcb.visible && STATE.sim.ledOn) || wireLit);
       } else if (p.type === "buzzer") {
         const wk = document.getElementById("wk_" + p.id);
         if (wk) wk.hasSignal = now < STATE.sim.buzzerUntil;
@@ -1621,18 +2005,51 @@ function loop(t) {
   document.getElementById("zOut").onclick = () => { STATE.cam.z = Math.max(0.35, STATE.cam.z * 0.87); applyCam(); };
   document.getElementById("zFit").onclick = fitView;
   document.getElementById("starterSel").onchange = e => loadStarter(e.target.value);
-  document.getElementById("sketchSel").onchange = e => { document.getElementById("codeEditor").value = SKETCHES[e.target.value]; };
+  document.getElementById("sketchSel").onchange = e => { STATE.pcbCode = SKETCHES[e.target.value]; document.getElementById("codeEditor").value = STATE.pcbCode; if (document.getElementById("autoUpload").checked) hotUploadBoard("PCB"); };
+  document.getElementById("boardSel").onchange = e => selectCodeBoard(e.target.value);
+  document.getElementById("btnUploadNow").onclick = () => hotUploadBoard(STATE.activeBoard, false);
+  document.getElementById("btnDlCode").onclick = () => {
+    const id = STATE.activeBoard;
+    const b = STATE.parts.find(x => x.id === id);
+    const fname = b ? `${b.id}_${DEF_MAP[b.type].file}` : "roboesp_s3.js";
+    const blob = new Blob([document.getElementById("codeEditor").value], { type: "text/plain" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; a.click();
+  };
+  document.getElementById("btnTogglePcb").onclick = () => {
+    STATE.pcb.visible = !STATE.pcb.visible;
+    syncPcbBtns(); syncBoardSelector(); renderWorld(); fitView();
+  };
+  // Live Auto-Upload hot-reload when editing ANY board's Python / Arduino code!
+  document.getElementById("codeEditor").addEventListener("input", () => {
+    if (suppressAutoUp) return;
+    const id = STATE.activeBoard;
+    if (id === "PCB") STATE.pcbCode = document.getElementById("codeEditor").value;
+    else { const b = STATE.parts.find(x => x.id === id); if (b) b.code = document.getElementById("codeEditor").value; }
+    if (!document.getElementById("autoUpload").checked) { setUploadPill("", "Edited"); return; }
+    setUploadPill("up", STATE.sim.running ? "Syncing…" : "Saved");
+    clearTimeout(STATE.uploadTimer);
+    STATE.uploadTimer = setTimeout(() => hotUploadBoard(id, false), 550);
+  });
   document.getElementById("btnClearSer").onclick = () => { serOut.innerHTML = ""; };
   document.getElementById("btnExport").onclick = () => {
-    const blob = new Blob([JSON.stringify({ board: "__BOARD__", pcb: STATE.pcb, parts: STATE.parts, wires: STATE.wires, code: document.getElementById("codeEditor").value }, null, 2)], { type: "application/json" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fabzero_circuit.json"; a.click();
+    const blob = new Blob([JSON.stringify({ board: "__BOARD__", pcb: STATE.pcb, parts: STATE.parts, wires: STATE.wires, pcbCode: STATE.pcbCode || SKETCHES.rover }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fabzero_multiboard.json"; a.click();
   };
   const sendSer = () => {
     const inp = document.getElementById("serTx"), cmd = inp.value.trim(); if (!cmd) return;
     inp.value = ""; serPrint("> " + cmd, "#38bdf8");
     const lc = cmd.toLowerCase();
-    if (lc === "help") serPrint("help, status, scan, beep, clear", "#94a3b8");
-    else if (lc === "status") serPrint(`BMS=${STATE.sim.bms} V=${STATE.sim.vBus.toFixed(2)}V I=${STATE.sim.amps.toFixed(2)}A D=${Math.round(STATE.env.distMm)}mm`, "#4ade80");
+    if (lc === "help") serPrint("help, boards, status, scan, send <msg>, beep, clear", "#94a3b8");
+    else if (lc === "boards") {
+      const names = (STATE.pcb.visible ? ["RoboESP-S3"] : []).concat(boardList().map(b => `${b.label} [${DEF_MAP[b.type].file}]`));
+      serPrint(`${names.length} board(s): ` + names.join(" · "), "#4ade80");
+    }
+    else if (lc.startsWith("send ")) {
+      const msg = cmd.slice(5);
+      if (STATE.activeBoard && STATE.activeBoard !== "PCB") deliverUart(STATE.activeBoard, msg);
+      else serPrint("Select a multi-board node first.", "#fbbf24");
+    }
+    else if (lc === "status") serPrint(`BMS=${STATE.sim.bms} V=${STATE.sim.vBus.toFixed(2)}V I=${STATE.sim.amps.toFixed(2)}A boards=${boardList().length+(STATE.pcb.visible?1:0)} D=${Math.round(STATE.env.distMm)}mm`, "#4ade80");
     else if (lc === "scan") serPrint("I2C: " + hwApi().Wire.scanI2C().join(", "), "#4ade80");
     else if (lc === "beep") { hwApi().buzzer.beep(780, 90); serPrint("Beep!", "#fbbf24"); }
     else if (lc === "clear") serOut.innerHTML = "";
