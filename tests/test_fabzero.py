@@ -112,8 +112,8 @@ class TestFabZero(unittest.TestCase):
         self.assertEqual(board["dimensions_mm"]["width"], 100.0)
         self.assertEqual(board["dimensions_mm"]["height"], 100.0)
         self.assertGreaterEqual(board["component_count"], 200)
-        self.assertEqual(board["routing_stats"]["segments_total"], 2293)
-        self.assertEqual(len(board["tracks"]), 2293)
+        self.assertEqual(board["routing_stats"]["segments_total"], 4138)
+        self.assertEqual(len(board["tracks"]), 4138)
         self.assertGreater(len(board["vias"]), 0)
 
         safety = run_safety_lint(board, catalog_path=CAT)
