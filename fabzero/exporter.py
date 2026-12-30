@@ -428,92 +428,103 @@ def build_html_report(
 <title>FabZero Studio — {proj_esc}</title>
 <style>
   :root{{
-    --bg:#060a11;--bg2:#0b1120;--card:#0f1729;--card2:#141f35;--b:#1f2e47;--b2:#2c4162;
-    --txt:#e8eff9;--mut:#8b9fbb;--dim:#5e728e;
-    --cy:#22d3ee;--ok:#34d399;--wa:#fbbf24;--er:#fb7185;--pu:#a78bfa;
+    --bg:#eef2f6;--bg2:#f8fafc;--card:#ffffff;--card2:#f1f5f9;--b:#dbe2ea;--b2:#cbd5e1;
+    --txt:#0f172a;--mut:#475569;--dim:#64748b;
+    --cy:#0284c7;--ok:#15803d;--wa:#b45309;--er:#b91c1c;--pu:#6d28d9;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    --sans:"Segoe UI",Inter,-apple-system,BlinkMacSystemFont,Roboto,sans-serif;
   }}
   *{{box-sizing:border-box}}
-  html,body{{margin:0;padding:0;background:radial-gradient(1200px 600px at 15% -10%,rgba(34,211,238,.09),transparent 60%),var(--bg);color:var(--txt);font-family:var(--sans);font-size:13px;line-height:1.45;min-height:100vh}}
-  .wrap{{max-width:1440px;margin:0 auto;padding:18px 20px 36px}}
-  header{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--b);margin-bottom:16px}}
-  .brand{{display:flex;align-items:center;gap:12px}}
-  .logo{{width:36px;height:36px;flex-shrink:0;border-radius:10px;background:linear-gradient(135deg,#0891b2,#10b981);display:grid;place-items:center;font-weight:800;font-family:var(--mono);font-size:15px;color:#041016;box-shadow:0 0 24px rgba(34,211,238,.25)}}
-  h1{{margin:0;font-size:19px;letter-spacing:-.02em}}
-  .sub{{color:var(--mut);font-size:11.5px;font-family:var(--mono);margin-top:2px}}
-  .dl-bar{{display:flex;flex-wrap:wrap;gap:6px}}
-  .btn{{background:var(--card2);border:1px solid var(--b2);color:var(--txt);padding:6px 10px;border-radius:8px;font-size:11.5px;font-family:var(--mono);cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px}}
-  .btn:hover{{border-color:var(--cy);color:var(--cy)}}
-  .btn.active{{background:rgba(34,211,238,.16);border-color:var(--cy);color:var(--cy)}}
-  .kpis{{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:16px}}
-  .kpi{{background:var(--card);border:1px solid var(--b);border-radius:12px;padding:11px 13px;position:relative;overflow:hidden}}
-  .kpi .k{{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}}
-  .kpi .v{{font-size:20px;font-weight:700;font-family:var(--mono);margin-top:4px}}
-  .kpi .h{{font-size:11px;color:var(--dim);font-family:var(--mono);margin-top:2px}}
+  html,body{{margin:0;padding:0;background-color:var(--bg);background-image:radial-gradient(#cbd5e1 1.1px,transparent 1.1px);background-size:24px 24px;color:var(--txt);font-family:var(--sans);font-size:13px;line-height:1.45;min-height:100vh}}
+  header.topbar{{position:sticky;top:0;min-height:52px;background:#ffffff;border-bottom:1px solid var(--b);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:7px 16px;z-index:40;box-shadow:0 1px 3px rgba(15,23,42,.05)}}
+  .wrap{{max-width:1440px;margin:0 auto;padding:16px 20px 36px}}
+  .brand{{display:flex;align-items:center;gap:10px;min-width:0}}
+  .logo{{width:32px;height:32px;flex-shrink:0;border-radius:8px;background:linear-gradient(135deg,#0284c7,#16a34a);display:grid;place-items:center;font-weight:800;font-family:var(--mono);font-size:12.5px;color:#fff;box-shadow:0 2px 6px rgba(2,132,199,.28)}}
+  h1{{margin:0;font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--txt)}}
+  .sub{{color:var(--dim);font-size:10.5px;font-family:var(--mono);margin-top:1px}}
+  .nav-seg{{display:none;align-items:center;gap:2px;background:#f1f5f9;border:1px solid var(--b);border-radius:9px;padding:3px}}
+  .nav-seg.live{{display:flex}}
+  .nav-seg a{{padding:5px 11px;border-radius:6px;font-size:12px;font-weight:600;color:var(--mut);text-decoration:none;white-space:nowrap;transition:.12s}}
+  .nav-seg a:hover{{color:var(--txt);background:rgba(255,255,255,.7)}}
+  .nav-seg a.active{{background:#fff;color:#0369a1;box-shadow:0 1px 2px rgba(15,23,42,.09)}}
+  .dl-bar{{display:flex;flex-wrap:wrap;gap:5px;align-items:center}}
+  .btn{{background:#fff;border:1px solid var(--b2);color:var(--txt);padding:5px 10px;border-radius:7px;font-size:11.5px;font-family:var(--mono);font-weight:600;cursor:pointer;transition:.12s;display:inline-flex;align-items:center;gap:5px;text-decoration:none}}
+  .btn:hover{{background:#f1f5f9;border-color:#94a3b8;color:#0369a1}}
+  .btn.active{{background:#e0f2fe;border-color:#0284c7;color:#0369a1}}
+  .kpis{{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:14px}}
+  .kpi{{background:var(--card);border:1px solid var(--b);border-radius:11px;padding:10px 13px;position:relative;overflow:hidden;box-shadow:0 1px 4px rgba(15,23,42,.04)}}
+  .kpi .k{{font-size:10px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}}
+  .kpi .v{{font-size:19px;font-weight:700;font-family:var(--mono);margin-top:3px}}
+  .kpi .h{{font-size:11px;color:var(--dim);font-family:var(--mono);margin-top:1px}}
   .workspace{{display:grid;grid-template-columns:minmax(360px,1.08fr) minmax(380px,1fr);gap:14px;align-items:start}}
   @media(max-width:1040px){{.workspace{{grid-template-columns:1fr}}}}
-  .panel{{background:var(--card);border:1px solid var(--b);border-radius:14px;overflow:hidden}}
-  .panel-hd{{padding:10px 14px;background:var(--bg2);border-bottom:1px solid var(--b);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}}
-  .panel-hd h2{{margin:0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}}
-  .pcb-wrap{{position:relative;height:520px;background:#050910;overflow:hidden;cursor:grab}}
+  .panel{{background:var(--card);border:1px solid var(--b);border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,42,.05)}}
+  .panel-hd{{padding:9px 14px;background:var(--bg2);border-bottom:1px solid var(--b);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}}
+  .panel-hd h2{{margin:0;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--txt)}}
+  .pcb-wrap{{position:relative;height:520px;background-color:#f1f5f9;overflow:hidden;cursor:grab}}
   @media(max-width:640px){{.pcb-wrap{{height:360px}}}}
   .pcb-wrap:active{{cursor:grabbing}}
   canvas#pcbCanvas{{width:100%;height:100%;display:block}}
-  .pcb-controls{{padding:8px 12px;border-top:1px solid var(--b);background:var(--bg2);display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;font-family:var(--mono)}}
-  .layer-chip{{padding:3px 8px;border-radius:999px;border:1px solid var(--b2);cursor:pointer;display:inline-flex;align-items:center;gap:5px;user-select:none;opacity:1;transition:.12s}}
-  .layer-chip.off{{opacity:.38;filter:grayscale(1)}}
+  .pcb-controls{{padding:8px 12px;border-top:1px solid var(--b);background:var(--bg2);display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:11px;font-family:var(--mono)}}
+  .layer-chip{{background:#fff;padding:3px 8px;border-radius:999px;border:1px solid var(--b2);color:var(--txt);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;user-select:none;opacity:1;transition:.12s}}
+  .layer-chip:hover{{border-color:var(--cy)}}
+  .layer-chip.off{{opacity:.42;filter:grayscale(1);background:#f1f5f9}}
   .dot{{width:8px;height:8px;border-radius:50%}}
-  #tooltip{{position:absolute;pointer-events:none;background:rgba(10,16,28,.95);border:1px solid var(--b2);border-radius:8px;padding:6px 9px;font-family:var(--mono);font-size:11px;color:var(--txt);display:none;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:260px;line-height:1.4}}
-  .sel-banner{{padding:8px 12px;border-top:1px solid var(--b);background:rgba(34,211,238,.06);font-family:var(--mono);font-size:11.5px;display:none;justify-content:space-between;align-items:center;gap:10px}}
-  .tabs{{display:flex;gap:4px;padding:8px 10px 0;background:var(--bg2);border-bottom:1px solid var(--b);overflow-x:auto}}
-  .tab{{padding:8px 12px;border:none;background:transparent;color:var(--mut);font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}}
+  #tooltip{{position:absolute;pointer-events:none;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 9px;font-family:var(--mono);font-size:11px;color:#f8fafc;display:none;z-index:20;box-shadow:0 8px 24px rgba(15,23,42,.25);max-width:260px;line-height:1.4}}
+  .sel-banner{{padding:8px 12px;border-top:1px solid #bae6fd;background:#e0f2fe;color:#0f172a;font-family:var(--mono);font-size:11.5px;display:none;justify-content:space-between;align-items:center;gap:10px}}
+  .tabs{{display:flex;gap:2px;padding:8px 10px 0;background:var(--bg2);border-bottom:1px solid var(--b);overflow-x:auto}}
+  .tab{{padding:8px 11px;border:none;background:transparent;color:var(--mut);font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}}
   .tab:hover{{color:var(--txt)}}
-  .tab.active{{color:var(--cy);border-bottom-color:var(--cy)}}
+  .tab.active{{color:#0284c7;border-bottom-color:#0284c7}}
   .tab-body{{padding:12px;max-height:580px;overflow:auto}}
   .toolbar{{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}}
-  input.search,select.filter{{background:var(--bg);border:1px solid var(--b2);color:var(--txt);border-radius:8px;padding:6px 10px;font-size:12px;font-family:var(--mono);outline:none}}
+  input.search,select.filter{{background:#fff;border:1px solid var(--b2);color:var(--txt);border-radius:7px;padding:6px 10px;font-size:12px;font-family:var(--mono);outline:none}}
   input.search{{flex:1;min-width:150px}}
   input.search:focus,select.filter:focus{{border-color:var(--cy)}}
   table{{width:100%;border-collapse:collapse;font-size:12px}}
-  th{{text-align:left;color:var(--mut);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;padding:6px 6px;border-bottom:1px solid var(--b);position:sticky;top:-12px;background:var(--card);z-index:2}}
-  td{{padding:5.5px 6px;border-bottom:1px solid rgba(31,46,71,.55);vertical-align:top}}
+  th{{text-align:left;color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;padding:6px 6px;border-bottom:1px solid var(--b);position:sticky;top:-12px;background:#fff;z-index:2}}
+  td{{padding:5.5px 6px;border-bottom:1px solid #eef2f6;vertical-align:top}}
   tr.clickrow{{cursor:pointer}}
-  tr.clickrow:hover td{{background:rgba(34,211,238,.07)}}
-  .mono{{font-family:var(--mono)}}.muted{{color:var(--mut)}}.dim{{color:var(--dim)}}.cyan{{color:var(--cy)}}
-  .pill{{font-family:var(--mono);font-size:10.5px;padding:2px 7px;border-radius:999px;font-weight:700;display:inline-block}}
-  .pill.ok{{background:rgba(52,211,153,.14);color:var(--ok);border:1px solid rgba(52,211,153,.35)}}
-  .pill.warn{{background:rgba(251,191,36,.14);color:var(--wa);border:1px solid rgba(251,191,36,.35)}}
-  .pill.fail{{background:rgba(251,113,133,.14);color:var(--er);border:1px solid rgba(251,113,133,.35)}}
-  .pill.dnp{{background:rgba(167,139,250,.15);color:var(--pu);border:1px solid rgba(167,139,250,.35)}}
-  .cov-bar{{height:12px;border-radius:999px;overflow:hidden;display:flex;background:var(--bg);border:1px solid var(--b);margin:8px 0 14px}}
+  tr.clickrow:hover td{{background:#e0f2fe}}
+  .mono{{font-family:var(--mono)}}.muted{{color:var(--mut)}}.dim{{color:var(--dim)}}.cyan{{color:#0369a1}}
+  .pill{{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:999px;font-weight:700;display:inline-block}}
+  .pill.ok{{background:#dcfce7;color:#15803d;border:1px solid #bbf7d0}}
+  .pill.warn{{background:#fef3c7;color:#b45309;border:1px solid #fde68a}}
+  .pill.fail{{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca}}
+  .pill.dnp{{background:#ede9fe;color:#6d28d9;border:1px solid #ddd6fe}}
+  .cov-bar{{height:12px;border-radius:999px;overflow:hidden;display:flex;background:#f1f5f9;border:1px solid var(--b);margin:8px 0 14px}}
   .cov-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
   .cov-box{{background:var(--bg2);border:1px solid var(--b);border-radius:10px;padding:10px}}
-  .cov-box h3{{margin:0 0 6px;font-size:11.5px;color:var(--mut);text-transform:uppercase;font-family:var(--mono)}}
+  .cov-box h3{{margin:0 0 6px;font-size:11px;color:var(--mut);text-transform:uppercase;font-family:var(--mono);font-weight:700}}
   .tags{{display:flex;flex-wrap:wrap;gap:4px}}
-  .tag{{font-family:var(--mono);font-size:10.5px;background:var(--card2);border:1px solid var(--b);padding:2px 6px;border-radius:6px;cursor:pointer}}
-  .tag:hover{{border-color:var(--cy);color:var(--cy)}}
+  .tag{{font-family:var(--mono);font-size:10.5px;background:#fff;border:1px solid var(--b2);color:var(--txt);padding:2px 6px;border-radius:6px;cursor:pointer}}
+  .tag:hover{{border-color:var(--cy);color:#0369a1;background:#e0f2fe}}
   .empty{{padding:22px;text-align:center;color:var(--dim);font-family:var(--mono)}}
 __TWIN_CSS__
 </style>
 </head>
 <body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">FZ</div>
+    <div>
+      <h1>FabZero Pre-Fabrication &amp; Virtual Twin Studio</h1>
+      <div class="sub">{proj_esc} · {board["dimensions_mm"]["width"]}×{board["dimensions_mm"]["height"]} mm · {board["layer_count"]}-Layer · v{__version__} (AGPL-3.0 · 100% Offline)</div>
+    </div>
+  </div>
+  <nav class="nav-seg" id="studioNav" aria-label="FabZero views">
+    <a href="/">Studio</a>
+    <a class="active" href="/api/demo/report">Inspector &amp; 3D</a>
+    <a href="/workbench">Circuits</a>
+  </nav>
+  <div class="dl-bar">
+    <button class="btn" id="dlBoard">⬇ board.json</button>
+    <button class="btn" id="dlSafety">⬇ safety_report.json</button>
+    <button class="btn" id="dlVelxio">⬇ velxio_board.json</button>
+    <button class="btn" id="dlWokwi">⬇ wokwi_diagram.json</button>
+  </div>
+</header>
 <div class="wrap">
-  <header>
-    <div class="brand">
-      <div class="logo">FZ</div>
-      <div>
-        <h1>FabZero Pre-Fabrication &amp; Virtual Twin Studio</h1>
-        <div class="sub">{proj_esc} · {board["dimensions_mm"]["width"]}×{board["dimensions_mm"]["height"]} mm · {board["layer_count"]}-Layer · v{__version__} (AGPL-3.0 · 100% Offline)</div>
-      </div>
-    </div>
-    <div class="dl-bar">
-      <button class="btn" id="dlBoard">⬇ board.json</button>
-      <button class="btn" id="dlSafety">⬇ safety_report.json</button>
-      <button class="btn" id="dlVelxio">⬇ velxio_board.json</button>
-      <button class="btn" id="dlWokwi">⬇ wokwi_diagram.json</button>
-    </div>
-  </header>
 
   <section class="kpis" id="kpiStrip"></section>
 
@@ -673,8 +684,8 @@ __TWIN_CSS__
     ctx.clearRect(0, 0, r.width, r.height);
     document.getElementById("zoomLbl").textContent = Math.round((scale/baseScale)*100) + "%";
 
-    // Subtle millimeter grid
-    ctx.strokeStyle = "rgba(31,46,71,0.35)";
+    // Subtle millimeter drafting grid on daylight canvas
+    ctx.strokeStyle = "rgba(148,163,184,0.28)";
     ctx.lineWidth = 1;
     const step = scale > 10 ? 5 : 10;
     const w0 = toWorld(0,0), w1 = toWorld(r.width, r.height);
@@ -687,13 +698,18 @@ __TWIN_CSS__
       ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(r.width, sy); ctx.stroke();
     }}
 
-    // Board outline & fill
+    // Board outline & dark solder-mask slab with subtle daylight drop shadow
     const [bx0, by0] = toScr(bounds[0], bounds[1]);
     const [bx1, by1] = toScr(bounds[2], bounds[3]);
-    ctx.fillStyle = "#0b141a";
+    ctx.save();
+    ctx.shadowColor = "rgba(15,23,42,0.24)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = "#0e1d26";
     ctx.fillRect(bx0, by0, bx1-bx0, by1-by0);
+    ctx.restore();
     ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
     if (M.outline && M.outline.length) {{
       for (const sh of M.outline) {{
         ctx.beginPath();
@@ -888,11 +904,12 @@ __TWIN_CSS__
       const d = Math.hypot(p.x - wx, p.y - wy);
       if (d < best) {{ best = d; hit = p; }}
     }}
+    // Tooltip text uses sky-blue highlight on dark slate popover
     if (hit) {{
       tooltip.style.display = "block";
       tooltip.style.left = Math.min(rect.width - 230, sx + 12) + "px";
       tooltip.style.top = Math.max(8, sy - 10) + "px";
-      tooltip.innerHTML = `<strong class="cyan">${{esc(hit.ref)}}.${{esc(hit.pin)}}</strong> · ${{esc(hit.val)}}<br>Net: <strong>${{esc(hit.net || "NC")}}</strong><br>${{esc(hit.layer)}} (${{hit.x}}, ${{hit.y}} mm)`;
+      tooltip.innerHTML = `<strong style="color:#38bdf8">${{esc(hit.ref)}}.${{esc(hit.pin)}}</strong> · ${{esc(hit.val)}}<br>Net: <strong>${{esc(hit.net || "NC")}}</strong><br>${{esc(hit.layer)}} (${{hit.x}}, ${{hit.y}} mm)`;
     }} else {{
       tooltip.style.display = "none";
     }}
@@ -1047,6 +1064,12 @@ __TWIN_JS__
     if (e.key === "Escape") clearSel();
     else if (e.key === "f" || e.key === "F") fitBoard();
   }});
+
+  // Show Studio / Inspector / Circuits switcher only when served over HTTP(S)
+  if (location.protocol === "http:" || location.protocol === "https:") {{
+    const nav = document.getElementById("studioNav");
+    if (nav) nav.classList.add("live");
+  }}
 
   // Boot
   window.addEventListener("resize", resizeCanvas);

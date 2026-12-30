@@ -26,24 +26,24 @@ def load_wasm_base64_map(chips_root: Path | None = None) -> Dict[str, str]:
 
 
 TWIN_CSS = """
-  .twin-wrap{position:relative;height:470px;background:radial-gradient(600px 360px at 50% 45%,#0e1b2d,#050910);border:1px solid var(--b);border-radius:10px;overflow:hidden;cursor:grab}
+  .twin-wrap{position:relative;height:470px;background:radial-gradient(640px 380px at 50% 42%,#f8fafc,#dde7f1);border:1px solid var(--b);border-radius:10px;overflow:hidden;cursor:grab}
   .twin-wrap:active{cursor:grabbing}
   canvas#twin3d{width:100%;height:100%;display:block}
   .twin-hud{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto}
-  .twin-oled{position:absolute;bottom:10px;right:10px;background:#02060c;border:2px solid #2b4464;border-radius:8px;padding:7px 9px;font-family:var(--mono);font-size:10.5px;color:#38bdf8;line-height:1.35;min-width:170px;box-shadow:0 6px 20px rgba(0,0,0,.6);pointer-events:none}
+  .twin-oled{position:absolute;bottom:10px;right:10px;background:#0f172a;border:2px solid #334155;border-radius:8px;padding:7px 10px;font-family:var(--mono);font-size:10.5px;color:#38bdf8;line-height:1.35;min-width:176px;box-shadow:0 8px 22px rgba(15,23,42,.26);pointer-events:none}
   .twin-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;font-family:var(--mono);font-size:11px;color:var(--mut)}
   .twin-bar input[type=range]{accent-color:var(--cy);width:120px}
   .pwr-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:7px}
-  .rail-card{background:var(--bg2);border:1px solid var(--b);border-radius:8px;padding:5px 8px;font-family:var(--mono)}
-  .rail-card .rk{font-size:9.5px;color:var(--mut);text-transform:uppercase}
+  .rail-card{background:#f8fafc;border:1px solid var(--b);border-radius:8px;padding:6px 9px;font-family:var(--mono)}
+  .rail-card .rk{font-size:9.5px;color:var(--dim);text-transform:uppercase;font-weight:700}
   .rail-card .rv{font-size:14px;font-weight:700;margin-top:1px}
-  .sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin-bottom:7px}
+  .sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin-bottom:7px}
   @media(max-width:640px){.sliders{grid-template-columns:1fr}.pwr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .sl-row{font-family:var(--mono);font-size:10.5px;display:flex;flex-direction:column;gap:1px}
-  .sl-hd{display:flex;justify-content:space-between;color:var(--mut)}
+  .sl-hd{display:flex;justify-content:space-between;color:var(--mut);font-weight:600}
   .sl-row input[type=range]{width:100%;accent-color:var(--cy);margin:0;height:14px}
-  canvas#scopeCanvas{width:100%;height:78px;display:block;background:#04080f;border:1px solid var(--b);border-radius:8px;margin-bottom:7px}
-  .wasm-tbl td{padding:3px 5px;font-size:10.5px}
+  canvas#scopeCanvas{width:100%;height:84px;display:block;background:#0f172a;border:1px solid #334155;border-radius:8px;margin-bottom:7px}
+  .wasm-tbl td{padding:3.5px 6px;font-size:10.5px}
   .presets{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
 """
 
@@ -216,6 +216,7 @@ TWIN_JS = r"""
     const o = SIM.out; if (!o) return;
     const set = (id, txt, col) => { const el = document.getElementById(id); if (el) { el.textContent = txt; if (col) el.style.color = col; } };
     const bmsCol = o.bmsState === "OK" ? "var(--ok)" : (o.bmsState === "SW3_OFF" ? "var(--mut)" : "var(--er)");
+    const oledBmsCol = o.bmsState === "OK" ? "#4ade80" : (o.bmsState === "SW3_OFF" ? "#94a3b8" : "#fb7185");
     set("rvBms", o.bmsState, bmsCol);
     set("rvVbus", o.vBus.toFixed(2) + " V", o.vBus > 0 ? "var(--cy)" : "var(--er)");
     set("rv5v", o.v5.toFixed(2) + " V", o.v5 > 4.6 ? "var(--ok)" : (o.v5 > 0 ? "var(--wa)" : "var(--dim)"));
@@ -236,11 +237,11 @@ TWIN_JS = r"""
     const oled = document.getElementById("twinOled");
     if (oled) {
       oled.innerHTML =
-        `<div style="color:${bmsCol};font-weight:700">BMS:${o.bmsState} ${o.charging?"[CHG]":""}</div>` +
+        `<div style="color:${oledBmsCol};font-weight:700">BMS:${o.bmsState} ${o.charging?"[CHG]":""}</div>` +
         `VBUS ${o.vBus.toFixed(2)}V  I ${o.iTot.toFixed(2)}A<br>` +
         `PI ${o.vPi.toFixed(2)}V  3V3 ${o.v33.toFixed(2)}V<br>` +
         `T ${SIM.tempC.toFixed(1)}C  D ${Math.round(SIM.distMm)}mm<br>` +
-        `<span style="color:#a78bfa">RTC ${SIM.rtcStr}</span>`;
+        `<span style="color:#c4b5fd">RTC ${SIM.rtcStr}</span>`;
     }
   }
 
@@ -252,7 +253,7 @@ TWIN_JS = r"""
     cv.width = Math.floor(r.width * dpr); cv.height = Math.floor(r.height * dpr);
     const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, r.width, r.height);
-    c.strokeStyle = "rgba(31,46,71,.45)"; c.lineWidth = 1;
+    c.strokeStyle = "rgba(148,163,184,0.18)"; c.lineWidth = 1;
     for (let y = 1; y < 4; y++) { c.beginPath(); c.moveTo(0, r.height*y/4); c.lineTo(r.width, r.height*y/4); c.stroke(); }
     const pts = SIM.scope; if (pts.length < 2) return;
     const plot = (key, maxV, col) => {

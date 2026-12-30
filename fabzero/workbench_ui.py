@@ -318,6 +318,10 @@ _WORKBENCH_TEMPLATE = r"""<!DOCTYPE html>
   .ser-in{display:flex;gap:5px;padding:6px 8px;background:#f8fafc;border-top:1px solid var(--border)}
   .ser-in input{flex:1;height:28px;border:1px solid var(--border2);border-radius:6px;padding:0 8px;font-family:var(--mono);font-size:11px;outline:none}
   .ser-in input:focus{border-color:var(--blue)}
+  .nav-seg{display:flex;align-items:center;gap:2px;background:#f1f5f9;border:1px solid var(--border);border-radius:8px;padding:2px}
+  .nav-seg a{padding:4px 9px;border-radius:6px;font-size:11.5px;font-weight:600;color:var(--ink2);text-decoration:none;white-space:nowrap;transition:.12s}
+  .nav-seg a:hover{color:var(--ink);background:rgba(255,255,255,.7)}
+  .nav-seg a.active{background:#fff;color:#0369a1;box-shadow:0 1px 2px rgba(15,23,42,.09)}
   .tc-foot{padding:4px 10px;background:#f1f5f9;border-top:1px solid var(--border);font-family:var(--mono);font-size:9.5px;color:var(--ink3);display:flex;justify-content:space-between}
 </style>
 </head>
@@ -367,7 +371,12 @@ _WORKBENCH_TEMPLATE = r"""<!DOCTYPE html>
       </button>
       <button class="ibtn outline" id="btnExport" title="Export rig JSON">Export</button>
       <a class="ibtn outline" href="/api/demo/vlx" download title="Download native Velxio .vlx project (opens in velxio.dev or local Docker)">.vlx</a>
-      <a class="ibtn" href="/api/demo/report" title="2D/3D KiCad Inspector">Inspector</a>
+      <div class="sep"></div>
+      <nav class="nav-seg" aria-label="FabZero views">
+        <a href="/">Studio</a>
+        <a href="/api/demo/report">Inspector</a>
+        <a class="active" href="/workbench">Circuits</a>
+      </nav>
     </div>
   </header>
 

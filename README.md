@@ -123,13 +123,20 @@ fabzero/
 - [x] **Phase 4 — Dual-Brain Orchestrator + Web Studio & Docker (`v1.0.0`):** `fabzero/dual_brain.py` (`ESP32-S3 ↔ Raspberry Pi` `921,600` baud JSON UART, `PI_ALIVE`/`PI_SHUTDOWN`, unsafe hard-cut detector), zero-dependency drag-and-drop web app (`fabzero serve`), root `Dockerfile`, and `docker-compose.yml` with optional upstream Velxio profile!
 - [x] **Phase 5 — Tinkercad-Grade Circuits Workbench (`v2.0.0`):** Full daylight CAD prototyping studio at `http://127.0.0.1:8765/workbench` — **real CAD-exact `RoboESP-S3 v5.0` Front/Back PCB artwork** (flip board to view live `1.3" OLED` + 8 glowing `WS2812B` LEDs on exact pads!), bundled **`@wokwi/elements`** photorealistic MIT hardware components (Servo, LED, Pushbutton, Potentiometer, Resistor, Buzzer, HC-SR04, NeoPixel, Slide Switch), precision custom SVG **Yellow TT Geared DC Motor** & **Half-Size Solderless Breadboard** (emerald strip hover + union-find continuity & short-circuit detector!), multi-bend shaded rubber jumper wires with color swatches, Undo/Redo, Rotate (`R`), floating Component Inspector popover, searchable visual Components drawer, and slide-out **Code + Serial Monitor** drawer running all 7 compiled `.chip.wasm` chips! *(100% offline, zero external CDNs.)*
 - [x] **Phase 6 — Native Upstream Velxio Bridge (`v2.1.0`):** Verified directly against [`davidmonterocrespo24/velxio`](https://github.com/davidmonterocrespo24/velxio) — `fabzero/velxio_export.py` generates real **`velxio-project` `.vlx` files** (validated with Velxio's own `parse_vlx()`, exact `ssd1306` `DATA`/`CLK`/`VIN` pin aliases + real `main.cpp`!), `GET /api/demo/vlx` + `.vlx` download button inside `/workbench`, and 6 real **`velxio-chip.h` SDK adapters** (`chips/velxio_sdk/*_vx.c` + `velxio-chip/v1` `.chip.json`) ready to compile inside Velxio for real **Xtensa `ESP32-S3` QEMU** execution!
+- [x] **Phase 7 — Unified Daylight CAD Suite (`v2.2.0`):** Brought Studio Home (`/`), the 2D/3D PCB Inspector & Power/Faults Lab (`report.html`), and the Circuits Workbench (`/workbench`) onto one cohesive daylight blueprint design system with a shared `Studio | Inspector & 3D | Circuits` switcher (server-only so offline `report.html` stays 100% self-contained), mobile-responsive header, live chip pack tiles, local toolchain detection, and quick Velxio launch link.
 
 ### Running Real `ESP32-S3` C++ Firmware in Upstream Velxio (QEMU)
+**Option A — Prebuilt official Docker image (fastest, no ESP-IDF build or license key needed):**
+1. Start **Docker Desktop** and wait until it shows **Engine running**.
+2. Run (single line, works in `cmd.exe` and PowerShell):
+   `docker run -d --name velxio -p 3080:80 -v velxio-data:/app/data -v velxio-arduino-libs:/root/.arduino15 -v velxio-arduino-user-libs:/root/Arduino -v velxio-ccache:/var/cache/ccache -v velxio-build:/var/lib/velxio-build ghcr.io/davidmonterocrespo24/velxio:master`
+3. Open `http://localhost:3080` and import `out/v5_demo/RoboESP-S3.vlx` (or click **`.vlx`** in FabZero Studio / Circuits) to compile & run `main.cpp` on QEMU. *(Note: self-hosted Velxio runs Arduino, RP2040, ESP32, ESP32-S3, and ESP32-C3 locally; Raspberry Pi Linux & STM32 are hosted-only at velxio.dev.)*
+
+**Option B — Build upstream Velxio from source:**
 1. Clone upstream Velxio locally (gitignored in FabZero):
    `git clone --depth 1 https://github.com/davidmonterocrespo24/velxio.git upstream/velxio`
-2. Start Docker Desktop and launch Velxio:
-   `cd upstream/velxio && docker compose up --build` (opens at `http://localhost:3080`)
-3. Open `out/v5_demo/RoboESP-S3.vlx` (or click **`.vlx`** in FabZero Circuits) directly inside Velxio to compile & run the real `main.cpp` on QEMU, and load any `chips/velxio_sdk/*_vx.c` chip adapter via Velxio's custom-chip editor.
+2. Copy `upstream/velxio/.env.example` to `upstream/velxio/.env` and set a free personal `VELXIO_LICENSE_KEY` from https://velxio.dev/license/signup (or compile QEMU per `upstream/velxio/docs/BUILD-QEMU.md` and drop the `.so` + ROM files into `upstream/velxio/prebuilt/qemu/`).
+3. Run `cd upstream/velxio && docker compose up --build` (no `#` comments if pasting into `cmd.exe`).
 
 ---
 
