@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import shutil
 import tempfile
 import threading
+import urllib.error
+import urllib.request
 import uuid
 from collections import OrderedDict
 from http import HTTPStatus
@@ -521,6 +525,43 @@ def _make_handler(state: StudioState):
                     "docker": shutil.which("docker") is not None,
                 })
                 return
+            if path == "/api/velxio/status":
+                vx = os.environ.get("FABZERO_VELXIO_URL", "http://127.0.0.1:3080").rstrip("/")
+                try:
+                    with urllib.request.urlopen(f"{vx}/health", timeout=1.5) as resp:
+                        ok = resp.status == 200
+                    self._send_json(HTTPStatus.OK, {"online": ok, "url": vx})
+                except Exception:
+                    self._send_json(HTTPStatus.OK, {"online": False, "url": vx})
+                return
+            if path.startswith("/api/velxio/compile/"):
+                jid = path[len("/api/velxio/compile/"):]
+                if not re.fullmatch(r"[a-f0-9]{16,64}", jid):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid_job_id"})
+                    return
+                vx = os.environ.get("FABZERO_VELXIO_URL", "http://127.0.0.1:3080").rstrip("/")
+                try:
+                    with urllib.request.urlopen(f"{vx}/api/compile/status/{jid}", timeout=10) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                    res = data.get("result") or {}
+                    bin_b64 = res.get("binary_content") or res.get("hex_content") or ""
+                    self._send_json(HTTPStatus.OK, {
+                        "state": data.get("state"),
+                        "stage": data.get("stage"),
+                        "progress": data.get("progress") or 0,
+                        "build_seconds": data.get("build_seconds") or 0,
+                        "success": bool(res.get("success")),
+                        "binary_type": res.get("binary_type"),
+                        "binary_bytes": (len(bin_b64) * 3) // 4 if bin_b64 else 0,
+                        "stderr": (res.get("stderr") or "")[-2500:],
+                        "error": data.get("error") or res.get("error") or "",
+                        "stdout_tail": "\n".join((data.get("stdout") or "").splitlines()[-12:]),
+                    })
+                except urllib.error.HTTPError as exc:
+                    self._send_json(exc.code, {"error": f"velxio_http_{exc.code}"})
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_GATEWAY, {"error": str(exc)})
+                return
             if path == "/workbench" or path == "/workbench/":
                 html_doc = build_workbench_html(__version__)
                 self._send(HTTPStatus.OK, html_doc.encode("utf-8"), "text/html; charset=utf-8")
@@ -600,6 +641,36 @@ def _make_handler(state: StudioState):
                     })
                 except Exception as exc:
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                return
+
+            if path == "/api/velxio/compile":
+                allowed_fqbns = {
+                    "arduino:avr:uno", "arduino:avr:nano", "arduino:avr:mega", "arduino:avr:leonardo",
+                    "arduino:avr:pro", "esp32:esp32:esp32", "esp32:esp32:esp32s3", "esp32:esp32:esp32c3",
+                    "rp2040:rp2040:rpipico", "rp2040:rp2040:rpipicow",
+                }
+                fqbn = str(body.get("board_fqbn", ""))
+                code = str(body.get("code", ""))
+                fname = Path(str(body.get("filename", "sketch.ino"))).name
+                if fqbn not in allowed_fqbns:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"Unsupported FQBN: {fqbn}"})
+                    return
+                if not code.strip() or len(code) > 262144:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Code empty or too large"})
+                    return
+                if not fname.endswith((".ino", ".cpp", ".c", ".h")):
+                    fname = "sketch.ino"
+                vx = os.environ.get("FABZERO_VELXIO_URL", "http://127.0.0.1:3080").rstrip("/")
+                payload = json.dumps({"files": [{"name": fname, "content": code}], "board_fqbn": fqbn}).encode("utf-8")
+                try:
+                    req = urllib.request.Request(f"{vx}/api/compile/start", data=payload, headers={"Content-Type": "application/json"}, method="POST")
+                    with urllib.request.urlopen(req, timeout=15) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                    self._send_json(HTTPStatus.OK, data)
+                except urllib.error.HTTPError as exc:
+                    self._send_json(exc.code, {"error": exc.read().decode("utf-8", "replace")[:400]})
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_GATEWAY, {"error": f"Velxio unreachable at {vx}: {exc}"})
                 return
 
             if path == "/api/dual-brain":
